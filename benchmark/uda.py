@@ -1,11 +1,11 @@
 """UDA candidate generators for the fixed U-Net; each adds checkpoints to a registry pool.
 
   python -m benchmark.uda adabn --scenario clinicdb
-  python -m benchmark.uda train --algorithm minent --scenario clinicdb --lams 0.1 0.5 1
+  python -m benchmark.uda train --algorithm minent --scenario clinicdb --lams 0.5
   python -m benchmark.uda grid --scenario clinicdb
 
 Target images are the unlabelled validation images of the scenario (never masks).
-Training methods warm-start from the run's final source checkpoint (epoch 30) and keep
+Every method warm-starts from the run's SourceOnly pick (benchmark.score.source_pick) and keeps
 the source BCE+Dice loss. Extra modules (discriminators, EMA teacher) are training-only;
 the deployed network is always the unchanged U-Net.
 """
@@ -19,14 +19,15 @@ from torch.nn import functional as F
 from torch.utils.data import DataLoader
 
 from benchmark.data import build_cache
-from benchmark.score import REGISTRY, load_models
+from benchmark.score import REGISTRY, load_models, source_pick
 from benchmark.validators import MCC_TEMPERATURE, binary_entropy
 from datasets.segmentation import SegmentationDataset
+from paths import BENCH, DATA
 from scripts.artifacts import update_teacher
 from train import augment
 from utils import atomic_torch_save, bce_dice_loss, choose_device, seed_everything
 
-OUT = Path("runs/benchmark/uda")
+OUT = BENCH/"uda"
 RUNS = [f"{a}_seed{s}" for a in ("a0", "a1") for s in (42, 43, 44)]
 ALGORITHMS = ("minent", "advent", "dann", "mmd", "bnm", "mcc", "meanteacher", "fda")
 # Segmentation-focused methods added 2026-11-01 on top of the two that beat the control
@@ -46,7 +47,7 @@ WEIGHT = {"continue": 0.0, "continue_source": 0.0, "dacs_nopaste": 1.0, "dacs_no
           "meanteacher": 1.0, "minent_mmd": 1.0, "dacs": 1.0}
 DACS_CONFIDENCE = 0.968                 # DACS: per-image share of pixels above this weights the loss
 FDA_BETA = {0.1: 0.01, 0.5: 0.05, 1.0: 0.09}
-STEPS, EVERY, LR, BATCH = 2000, 200, 1e-4, 8
+STEPS, EVERY, LR, BATCH = 2000, 400, 1e-4, 8
 
 
 def target_images(scenario):
@@ -73,25 +74,25 @@ def candidate(algorithm, scenario, run, lam, step, checkpoint):
 
 @torch.no_grad()
 def adabn(scenario, runs, device, batch=32):
-    """Re-estimate BatchNorm statistics on target images for every source checkpoint."""
+    """Re-estimate BatchNorm statistics on target images for each run's warm-start checkpoint."""
     images, rows = target_images(scenario), []
     for run in runs:
-        for path in sorted(Path("runs/real", run, "checkpoints").glob("epoch_*.pt")):
-            epoch = int(path.stem.split("_")[1])
-            out = OUT/"adabn"/scenario/run/f"epoch_{epoch:03d}.pt"
-            if not out.exists():
-                state = torch.load(path, map_location="cpu", weights_only=True)
-                model = load_models([path], device)[0]
-                for m in model.modules():
-                    if isinstance(m, nn.BatchNorm2d):
-                        m.reset_running_stats()
-                        m.momentum = None                 # cumulative average over all batches
-                model.train()
-                for start in range(0, len(images), batch):
-                    model(images[start:start+batch].to(device).float()/255)
-                atomic_torch_save({"config": state["config"], "model_state_dict": model.state_dict(),
-                                   "source_checkpoint": str(path)}, out)
-            rows.append(candidate("adabn", scenario, run, 0.0, epoch, out))
+        path = source_pick(run)
+        epoch = int(path.stem.split("_")[1])
+        out = OUT/"adabn"/scenario/run/f"epoch_{epoch:03d}.pt"
+        if not out.exists():
+            state = torch.load(path, map_location="cpu", weights_only=True)
+            model = load_models([path], device)[0]
+            for m in model.modules():
+                if isinstance(m, nn.BatchNorm2d):
+                    m.reset_running_stats()
+                    m.momentum = None                 # cumulative average over all batches
+            model.train()
+            for start in range(0, len(images), batch):
+                model(images[start:start+batch].to(device).float()/255)
+            atomic_torch_save({"config": state["config"], "model_state_dict": model.state_dict(),
+                               "source_checkpoint": str(path)}, out)
+        rows.append(candidate("adabn", scenario, run, 0.0, epoch, out))
     register("uda_adabn", rows)
     print("adabn", scenario, len(rows), flush=True)
 
@@ -196,8 +197,8 @@ def train(algorithm, scenario, run, lam, device, steps=STEPS, every=EVERY):
     if all(Path(r["checkpoints"][0]).exists() for r in rows):
         return rows
     images = None if scenario == "all" else target_images(scenario)
-    source = SegmentationDataset("data/polyp_png", "source_train", 256, 3)
-    start = Path("runs/real", run, "checkpoints", "epoch_030.pt")
+    source = SegmentationDataset(DATA, "source_train", 256, 3)
+    start = source_pick(run)
     cfg = torch.load(start, map_location="cpu", weights_only=True)["config"]
     seed = int(cfg["seed"])
     seed_everything(seed)
@@ -314,7 +315,7 @@ def main():
     parser.add_argument("--algorithms", nargs="+", default=list(ALGORITHMS), choices=ALGORITHMS + METHODS)
     parser.add_argument("--scenario", required=True)
     parser.add_argument("--runs", nargs="+", default=RUNS)
-    parser.add_argument("--lams", nargs="+", type=float, default=[0.1, 0.5, 1.0])
+    parser.add_argument("--lams", nargs="+", type=float, default=[0.5])
     parser.add_argument("--every", type=int, default=EVERY, help="steps between saved checkpoints")
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--skip", nargs="*", default=[], help="grid: pass adabn to skip it")

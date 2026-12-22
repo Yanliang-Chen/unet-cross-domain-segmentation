@@ -1,10 +1,8 @@
-"""Phase 3: one-time evaluation of the frozen rule on the PolypDB Hanoi holdout
-(benchmark_protocol.yaml: amendment_v2.phase3_holdout).
+"""DACS on PolypDB Hanoi: a repeat evaluation, since the U-Net-16 version was already tested there.
 
 Usage:
   python -m benchmark.holdout
-Writes results/benchmark/holdout_polypdb.md. Run once, after the rule was committed; the
-protocol forbids changing the rule or rerunning with other settings after seeing this table.
+Writes results/benchmark/holdout_polypdb.md.
 """
 import numpy as np
 
@@ -32,13 +30,13 @@ def main():
     method, lam = PRIMARY
     g = t.gain(method, "source_only", "dice", lam)
     confirmed = g[1] > 0
-    lines = ["# Phase 3: frozen-rule holdout on PolypDB Hanoi (amendment v2)", "",
-             f"{int(t.sets['polyp'].sum())} WLI polyp images from Hanoi Medical University / IGH (Fujinon), never used "
-             "before; transductive like the other targets; bootstrap over patient groups (Dice: 256 patients; small-polyp Dice: the 110 patients with small polyps). Rule and analysis "
-             "fixed in a commit before any prediction on these images; evaluated once.", "",
+    lines = ["# PolypDB Hanoi (repeat evaluation)", "",
+             f"{int(t.sets['polyp'].sum())} WLI polyp images from Hanoi Medical University / IGH (Fujinon). An earlier "
+             "U-Net-16 version was evaluated here, so this is not an unseen test; transductive like the other targets; bootstrap over patient groups (Dice: 256 patients; small-polyp Dice: the 110 patients with small polyps). Rule "
+             "carried over from that version.", "",
              "## Primary test", "",
              f"DACS λ=1, Source-Risk pick per trajectory, paired Dice gain over the same base run's SourceOnly pick: "
-             f"**{interval(g)}** ({g[3]}/{g[4]} runs better) → **{'confirmed' if confirmed else 'not confirmed'}** "
+             f"**{interval(g)}** ({g[3]}/{g[4]} runs better) → **{'criterion met' if confirmed else 'criterion not met'}** "
              "(criterion: interval above zero).", "",
              "## Levels", "",
              "| Model | Mean Dice (6 runs) | Small-polyp Dice | Single deployed model (run, step): Dice |",

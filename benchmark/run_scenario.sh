@@ -3,14 +3,14 @@
 # score every pool, then the selection analysis. Feature validators and validator
 # ensembles (benchmark.extra, --write-ensembles) are no longer part of the default run.
 # Usage: bash benchmark/run_scenario.sh etis minent mmd dacs
-#        LAMS=0.5 EVERY=400 bash benchmark/run_scenario.sh far fda minent_mmd dacs
+# Needs the source runs registered and source_only scored on source_val (warm-start choice).
 set -e
 SCENARIO=$1; shift
 ALGORITHMS="$*"
 PY=.venv/Scripts/python.exe
-LOG=runs/benchmark/run_$SCENARIO.log
-LAMS=${LAMS:-0.1 0.5 1}
-EVERY=${EVERY:-200}
+LOG=runs/benchmark32/run_$SCENARIO.log
+LAMS=${LAMS:-0.5}
+EVERY=${EVERY:-400}
 POOLS="source_only uda_adabn uda_continue $(printf 'uda_%s ' $ALGORITHMS)"
 {
   echo "start $SCENARIO [$ALGORITHMS] lams=[$LAMS] every=$EVERY $(date)"

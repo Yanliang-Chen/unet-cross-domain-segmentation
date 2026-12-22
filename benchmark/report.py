@@ -20,6 +20,7 @@ POOLS = ("source_only", "uda_adabn", "uda_minent", "uda_advent", "uda_dann", "ud
          "uda_continue_source", "uda_dacs_nopaste", "uda_dacs_noweight")
 METRICS = ("dice", "group_dice", "iou", "small_dice", "fpr_any", "fpr_area", "empty_fpr", "auroc")
 BOOTSTRAP, SEED = 2000, 20261101
+MAIN_LAMS = (0.0, 0.5)       # main tables; DACS lambda 1 is reported only where it is named
 LATE = ("continue_source", "dacs_nopaste", "dacs_noweight")
 # Groups resampled by every paired interval, per endpoint: only groups with at least one image in the
 # endpoint's image set enter its bootstrap (compare.Target.groups). Counts checked against the score
@@ -71,7 +72,8 @@ def write_candidates(rows, path):
 def paired(rows, units):
     """Each trajectory deploys its Source-Risk pick; compare with the same base run's control
     (and SourceOnly pick). Interval: bootstrap over base runs and image groups jointly."""
-    picks = {k: max(v, key=lambda r: r["validators"]["source_risk"]) for k, v in trajectories(rows).items()}
+    picks = {k: max(v, key=lambda r: r["validators"]["source_risk"]) for k, v in trajectories(rows).items()
+             if k[2] in MAIN_LAMS}
     control = {b: r for (a, b, l), r in picks.items() if a == "continue"}
     source = {b: r for (a, b, l), r in picks.items() if a == "source_only"}
     labels, inverse = np.unique(units, return_inverse=True) if units.size and all(units) else \
@@ -103,7 +105,7 @@ def paired(rows, units):
 def markdown_paired(table, scenario):
     lines = [f"# Paired gains on {scenario}: Source-Risk pick per trajectory",
              "", "Pick Dice and Normal FPR are image means. Gain = per-group Dice difference to the same base "
-             f"run's pick, averaged over lambdas; 95% interval from {BOOTSTRAP} joint bootstrap draws over base "
+             f"run's pick, lambda 0.5; 95% interval from {BOOTSTRAP} joint bootstrap draws over base "
              f"runs and groups. Groups: {UNITS[scenario]}.", "",
              "| Algorithm | Trajectories | Pick Dice | Normal FPR | vs control [95% CI] | Wins | vs SourceOnly [95% CI] | Wins |",
              "|---|---:|---:|---:|---|---:|---|---:|"]

@@ -1,233 +1,80 @@
-# Complete-pipeline UDA benchmark for polyp segmentation (Xiong et al. design,
-# Talks et al. CMR validators). Fixed before any benchmark score is computed.
-version: 1
-status: domain_adaptive_segmentation_with_fixed_unet
-created: 2026-10-31
-# 2026-11-01: project focus is segmentation under domain shift (adaptation methods for the
-# fixed U-Net). The validator study below is kept as supporting evaluation, not the goal.
+# UDA benchmark for polyp segmentation, U-Net-32 version.
+# Written before any training of this version. It replaces the U-Net-16 version, whose protocol and
+# results are in git history (last commit a8cc5ca). All targets, including PolypDB Hanoi and the FAR
+# patient split, were already evaluated with that version: nothing here is an unseen-data confirmation.
+# The new results are reported whatever they show; versions are not chosen by target performance.
+version: 3
+created: 2026-12-22
 
-model:  # unchanged project U-Net (Ronneberger et al.); never altered by any algorithm
-  architecture: unet
-  base_channels: 16
+model:
+  architecture: unet            # Ronneberger et al. layout, unchanged apart from width
+  base_channels: 32             # 7.85 M parameters
   depth: 4
   input_size: 256
 prediction_threshold: 0.5
 
-source: Kvasir-SEG
-source_validation: data/polyp_png/source_val          # 200 labelled source images
+source:
+  training: Kvasir-SEG train (800) + PolypDB Simula centre, white light, deduplicated   # protocol.yaml
+  exclusions: results/manifests/source_v2_exclusions.csv    # thumbnail correlation > 0.98
+  validation: the same 200 Kvasir-SEG images as before
+  runs: {augmentations: [a0, a1], seeds: [42, 43, 44], epochs: 36}
+  not_used: [self-supervised pre-training, normal images]
+  # Width, data and schedule changed together, so no claim is made about any one of them.
+
 scenarios:
-  # validation = unlabelled target images seen by validators; test = labelled evaluation
-  clinicdb:  {validation: target_select_185_unlabelled, test: target_test_427, groups: video_group_20, setting: inductive}
-  colondb:   {validation: same_as_test, test: TestDataset/CVC-ColonDB_380, groups: none, setting: transductive}
-  etis:      {validation: same_as_test, test: TestDataset/ETIS-LaribPolypDB_196, groups: none, setting: transductive}
-  polypgen:  {validation: same_as_test, test: C1-C6_single_frames_1537_plus_holdout_normals_1755, groups: center_for_polyp_sequence_for_normal, setting: transductive}
-  far:       {validation: same_as_test, test: FAR_432_polyp_plus_7749_healthy, groups: duplicate_merged_444, setting: transductive}
-# FAR and ClinicDB were used earlier for method development. That does not bias a
-# benchmark of selection: Oracle uses target labels by definition, and validator
-# settings below are fixed from the literature, not tuned on any target.
+  clinicdb:  {adaptation: target_select_185_unlabelled, test: target_test_427, groups: video_20, setting: inductive}
+  etis:      {images: 196, groups: none, setting: transductive}
+  colondb:   {images: 380, groups: none, setting: transductive}
+  polypgen:  {images: 1537_polyp_set_plus_1755_normal, groups: center_or_sequence, setting: transductive}
+  far:       {images: 432_polyp_plus_7749_normal, groups: patient_444, setting: transductive}
+  far_split: {split: benchmark/splits/far_patient_split.csv, groups: patient_222, setting: inductive_repeat}
+  polypdb:   {images: 1000_hanoi_white_light, groups: patient_256, setting: transductive_repeat}
 
-candidate_pools:
-  source_only: existing runs/real/{a0,a1}_seed{42,43,44}/checkpoints/epoch_001..030 (180)
-  uda: algorithm x lambda{0.1,0.5,1.0} x {a0,a1} x seeds{42,43,44} x saved checkpoints
-selection_pools: [within_run, within_algorithm, across_all]
+adaptation:
+  warm_start: SourceOnly pick of the same run    # not the last epoch
+  steps: 2000
+  save_every: 400               # same for every method, control and target
+  batch: 8 source + 8 target
+  learning_rate: 1.0e-4         # constant
+  lambda: 0.5                   # every method; no lambda search on targets
+  extra: {method: dacs, lambda: 1.0, scenarios: all}   # the earlier version's deployed setting
+  matrix:
+    continue_source: trained once per run, scored on every scenario
+    continue: [clinicdb, etis, colondb, polypgen, far]
+    adabn: [clinicdb, etis, colondb, polypgen, far]    # applied to the warm-start model
+    fda: [clinicdb, etis, colondb, polypgen, far]
+    minent_mmd: [clinicdb, etis, colondb, polypgen, far]
+    dacs: [clinicdb, etis, colondb, polypgen, far, far_split, polypdb]
+    dacs_nopaste: [clinicdb, etis, colondb, polypgen, far, far_split, polypdb]
+    dacs_noweight: [clinicdb, far]
+    clinicdb_only: [minent, advent, dann, mmd, bnm, mcc, meanteacher]
+  method_settings: benchmark/uda.py, unchanged from the U-Net-16 version
 
-# Main comparison from 2026-11-01. Every trajectory (method, base run, lambda) deploys its
-# Source-Risk pick; that pick is compared with the same base run's continued-training
-# control and SourceOnly pick (per-group Dice difference, joint bootstrap over base runs
-# and image groups, benchmark/report.py). Fixed before the new methods were scored.
-methods:
-  minent_mmd: source + lam*(mean target pixel entropy + bottleneck multi-kernel MMD)
-  dacs: source + lam*weighted BCE on mixed images (source polyp pixels pasted onto target);
-        label outside the paste = EMA-teacher (0.99) hard pseudo-label, weight = share of
-        teacher pixels with confidence > 0.968; brightness/contrast/RGB jitter 0.2; student deployed
-  scenarios: clinicdb (all methods); etis, colondb (minent, mmd, dann, fda, minent_mmd, dacs, continue)
-  # Fixed 2026-11-01 evening, before any PolypGen/FAR adaptation run: DACS and MinEnt+MMD (gain over
-  # SourceOnly excluded zero on ClinicDB, ETIS and ColonDB) and FDA (best on ETIS; excluded zero
-  # on ETIS and ColonDB), plus the control.
-  # lam 0.5 only, checkpoints every 400 steps (5 per trajectory); same deployment rule.
-  # Target images for adaptation include the normal images (PolypGen 1,755, FAR 7,749).
-  # Extra reported metric: normal-image FPR of each deployed pick (Dice/FPR trade-off).
-  # FAR was used for method development before 2026-11-01; its result is reported with that caveat.
-  reduced_grid: {scenarios: [polypgen, far], methods: [dacs, minent_mmd, fda, continue], lams: [0.5], every: 400}
-  # Added 2026-11-02 ~01:30, AFTER the PolypGen lam=0.5 results were seen (all three gains vs
-  # control had intervals including zero, 6 trajectories each): PolypGen extended to lams 0.1
-  # and 1 with the same methods and every=400, to match the 18 trajectories of other targets.
-  # Both the lam=0.5-only table (pre-specified) and the 3-lambda table are reported.
-  polypgen_extension: {methods: [dacs, minent_mmd, fda], lams: [0.1, 1.0], every: 400}
-
-# Fixed 2026-11-02 before any post-processed prediction was computed (benchmark/postprocess.py).
-# Rule fixed from source data and the existing fpr_area definition, never from target labels.
-# Source training masks: smallest per-image largest polyp component = 0.41% of the image.
-postprocessing:
-  rule: remove 8-connected predicted components smaller than min_area x native image area
-  min_area_primary: 0.001        # = fpr_area threshold above; below every source polyp
-  min_area_sensitivity: 0.0041   # smallest main polyp component in the 800 source masks
-  models: Source-Risk pick of every trajectory (source_only, continue, dacs, minent_mmd, fda)
-  scenarios: [clinicdb, etis, colondb, polypgen, far]
-  report: change in Dice, small-polyp Dice and normal-image FPR (any pixel); bootstrap over
-          base runs and image groups as in report.py
-  helpful_if: normal FPR falls by >= 5 points and Dice falls by <= 0.01 on PolypGen and FAR
-evaluation_default: [score, analyze, report]   # extra feature validators and ensembles optional
+deployment: within each training run, the checkpoint with the highest source-validation Dice
+primary_question: does a method beat source-only continuation (paired Dice, 95% interval above zero)?
+comparisons:
+  main_reference: continue_source
+  also_reported: [source_only, continue]
+  main_tables: lambda 0.5; DACS lambda 1 only where it is named
+  h2: MinEnt+MMD and DACS against their single methods on ClinicDB only, descriptive
+  new_patients: Dice interval above zero and upper bound of the normal-FPR increase <= 5 points
+  single_model: DACS lambda 1, highest Source-Risk of the six picks
 
 metrics:
-  native_resolution: probability bilinear to native size, mask >127, prediction >0.5
-  primary: mean_per_image_dice_on_polyp_images
-  secondary: [group_mean_dice, iou, small_polyp_dice_gt_fraction_below_0.02,
-              normal_fpr_any_pixel, normal_fpr_area_at_least_0.001,
-              image_level_auroc_max_probability]
+  native_resolution: probability bilinear to native size, mask > 127, prediction > 0.5
+  primary: mean per-image Dice on images with a non-empty mask
+  secondary: [group_dice, iou, small_polyp_dice (0 < GT area < 0.02), normal_fpr_any_pixel,
+              normal_fpr_area_at_least_0.001, empty_mask_fpr (PolypGen), image_auroc]
 
-validators:  # every score oriented so that higher = better
-  source_risk: mean native Dice on source validation
-  entropy: negative mean binary pixel entropy on validation images
-  infomax: H(mean pixel probability) minus mean pixel entropy
-  bnm: nuclear norm of the pooled pixel prediction matrix [1-p, p], divided by pixel count
-  mcc: negative class confusion (temperature 2.5, entropy weights 1+exp(-H)), pooled pixels
-  cmr_nhd_gauss: median over images of mean per-class foreground-restricted IoU (Talks et al.)
-  cmr_ei_gauss: same restriction with sqrt(p_clean*p_noisy)*agreement
-  cmr_noise: {type: additive_gaussian, sigma: 0.05, clamp: [0, 1], seed: 20261031}
-  cmr_empty_class_rule: class absent in both predictions is omitted; both classes absent impossible
-  # Added 2026-10-31 after the first ClinicDB/ColonDB/ETIS look showed the two-class
-  # variants rewarding empty predictions (Talks et al. mode collapse). Sensitivity
-  # variants only, using the project's earlier pre-registered empty rule:
-  cmr_nhd_fg_gauss: median over images of foreground-only restricted IoU; empty/empty = 0
-  cmr_ei_fg_gauss: foreground-only EI; empty/empty = 0
-  # Second pass (benchmark/extra.py), added 2026-10-31 evening before any UDA analysis with them:
-  iwcv: negative importance-weighted source risk, loss = 1 - native source-validation Dice
-  dev: deep embedded validation with control variate (You et al. 2019); devn = weights normalised to mean 1
-  importance_weights: 5-fold out-of-fold L2 logistic domain classifier on standardised pooled bottleneck features (<=1000 target images)
-  snd: soft neighbourhood density entropy, temperature 0.05, L2-normalised pooled bottleneck features (<=1000 images)
-  mixval: median two-class restricted IoU between prediction on 0.6*x_i+0.4*x_j and the pseudo-mask of x_i; mixval_fg foreground-only
-  cmr_ttd: CMR variants with dropout p=0.1 on the bottleneck output, seed 20261031
-controls:
-  continue: same warm start, 2000 steps and joint source+target forward pass as the UDA runs, no target loss (lam 0)
-collapse_guard:  # Talks et al. mode-collapse warning; reported as a separate guarded variant
-  rule: drop candidates whose mean validation foreground fraction is outside [0.25, 4] x source-validation mask fraction
-reference_rules: [oracle_target_labels, last_checkpoint, pool_mean]
-ensemble: equal-weight probability mean of the distinct checkpoints chosen by the validators
-label_budget: {fractions: [0.01, 0.02, 0.03, 0.04, 0.05], repeats: 10, seed: 20261101}
 statistics:
-  correlation: [spearman, kendall]
-  bootstrap: {replicates: 2000, seed: 20261031, unit: group_where_available_else_image}
-decision: report_all_validators_algorithms_seeds_no_post_hoc_removal
+  bootstrap: {replicates: 2000, levels: [source_run, image_group], interval: 95%}
+  wording: an interval that includes zero is "not enough evidence", never "no difference"
+  trade_off: a normal-FPR rise of more than 5 points is reported as a trade-off, not a success
 
-# ---------------------------------------------------------------------------------------------
-# Amendment v2, fixed 2026-11-13 BEFORE any v2 number was computed. Prompted by an outside
-# review; the only v2 quantity seen beforehand is a plain recount of PolypGen empty masks
-# (125 of 1,537 polyp-set images, all of them counted as "small" under v1).
-amendment_v2:
-  metrics:
-    polyp_images: kind polyp AND GT area > 0   # Dice, IoU, group Dice, AUROC positives, bootstrap units
-    small_polyp: 0 < GT area < 0.02
-    empty_mask_fpr: share of polyp-set images with an empty GT that get any predicted pixel; reported
-                    separately (PolypGen only), never mixed into Dice or normal FPR
-    v1_numbers: kept in git history; changed PolypGen numbers listed in results/benchmark/metric_correction.md
-  wording: an interval that includes zero is "not enough evidence", never "not worse" / "no difference"
-  h2_direct:
-    comparisons: {minent_mmd: [minent, mmd], dacs: [minent, mmd, fda]}
-    targets: [clinicdb, etis, colondb]          # targets where every named method was run
-    statistic: same pairing as report.py (same base run and lambda, per-group Dice difference,
-               joint bootstrap over base runs and groups, 2000 draws, seed 20261101)
-    supported_if: for a method, gain > 0 with interval excluding zero against every named comparator
-                  on at least 2 of 3 targets; otherwise "means support, direct comparison inconclusive"
-  endpoints:
-    reference: same base run's SourceOnly pick (paired as above)
-    measures: [positive_dice, small_polyp_dice, fpr_any, fpr_area, empty_mask_fpr]
-    verdict: {dice_better: Dice interval above 0, fpr_lower: fpr_any interval below 0,
-              both: dice_better and fpr_lower, trade_off: one better and the other's interval on the worse side,
-              not_enough_evidence: otherwise}   # FPR parts only on targets with normal images
-  selection_table: one row per scored candidate pool and target; columns = methods, candidates,
-                   validators scored for every candidate, Oracle Dice, Source-Risk pick Dice and loss,
-                   best other validator and loss. Replaces the v1 statements tied to the 1,860-candidate pool.
-  deployment_rule:   # labelled post hoc: every target had been seen when this was written
-    method_and_lambda: (method, lambda) in {dacs, minent_mmd, fda} x {0.1, 0.5, 1} with the highest mean
-                       deployed positive Dice on ClinicDB only; applied unchanged to the other targets
-                       (FAR has lambda 0.5 only and is reported at 0.5 with that note)
-    checkpoint: Source-Risk pick within each trajectory
-    single_model: among the 6 base runs' picks, the one with the highest Source-Risk; reported with the
-                  6-run mean and range
-  planned_runs:      # phase 2-3; specified now, run later
-    source_only_continue: 6 base runs x 2000 steps, source batches only (no target forward), lr 1e-4,
-                          checkpoint every 200; scored on all five targets
-    dacs_ablations: {no_paste: teacher pseudo-label loss on unmixed target images, no_confidence_weight: weight 1}
-    minent_mmd_balance: MMD weight x0.25 and x4 with entropy weight fixed
-    ablation_setting: {targets: [clinicdb, polypgen], lam: 0.5, every: 400}
-    holdout: CVC-300 (60 images, never used), evaluated once with a rule frozen in a commit before running
-  # Phase-2 scope fixed 2026-11-13, after phase 1 and BEFORE any phase-2 run:
-  # - dacs_ablations move to ClinicDB (best DACS Dice) and FAR (only target where DACS improves both
-  #   Dice and normal FPR); PolypGen dropped. Checkpoint spacing matches the existing DACS runs
-  #   there (ClinicDB every 200, FAR every 400) so picks are comparable; lam 0.5 only.
-  # - minent_mmd_balance dropped: H2 direct comparison was inconclusive (phase 1), so there is no
-  #   combination gain to explain; GPU time goes to the CVC-300 holdout instead.
-  # - source_only_continue (algorithm continue_source) is trained once per base run (it never sees
-  #   target data), checkpoint every 200, and scored on all five targets. It reuses the control's
-  #   source batch sequence (same loader and augmentation seeds), so it differs from the control
-  #   only in not forwarding target images.
-  # - Comparisons (benchmark/compare.py, same pairing): continue vs continue_source (effect of target
-  #   images in BatchNorm), continue_source vs SourceOnly (effect of more source training), each method
-  #   vs continue_source; dacs vs dacs_nopaste and dacs vs dacs_noweight at lam 0.5 (Dice, small Dice,
-  #   normal FPR on FAR).
-  phase2:
-    source_only_continue: {algorithm: continue_source, runs: 6, steps: 2000, every: 200, scored_on: [clinicdb, etis, colondb, polypgen, far]}
-    dacs_ablations: {variants: [dacs_nopaste, dacs_noweight], targets: [clinicdb, far], lam: 0.5, every: {clinicdb: 200, far: 400}}
-    dropped: [minent_mmd_balance]
-  # 2026-11-13, before any phase-3 run: the planned CVC-300 holdout is INVALID. A thumbnail
-  # near-duplicate check (32x24 grey, correlation) matches all 60 CVC-300 images to CVC-ColonDB frames
-  # (median r = 1.000, 60/60 above 0.98), so CVC-300 is a subset of ColonDB, which was already used for
-  # adaptation and evaluation. No CVC-300 prediction was computed. PolypGen positive sequences are not a
-  # clean substitute either (same centres; 190 of 4,450 frames have r > 0.98 to evaluated single frames).
-  # An independent confirmation needs a dataset not yet on disk.
-  phase3_status: cvc300_invalid_subset_of_colondb
-  # Phase-3 holdout FROZEN 2026-11-13 in a commit BEFORE any prediction, training or score on these
-  # images. Data: PolypDB (Jha et al. 2024; OSF pr7ms, PolypDB.zip sha256 93a4ef4b...c147, no dataset
-  # licence stated), centre "BKAI" = Hanoi Medical University / IGH, Fujinon, WLI only: 1,000 images,
-  # 256 patient groups (file stem without frame index). PolypDB's Norwegian centre is excluded (same
-  # hospital as the Kvasir-SEG source), Karolinska (40 images) and non-WLI modalities are out of scope.
-  # Near-duplicate check (same method as for CVC-300) against every image used so far (source, ClinicDB,
-  # ColonDB, ETIS, PolypGen incl. normals, FAR incl. healthy): 0/1000 above r = 0.98 (max 0.953).
-  phase3_holdout:
-    target: polypdb               # benchmark/data.py scenario
-    setting: transductive         # same as ETIS/ColonDB/PolypGen/FAR
-    units: patient groups (256)
-    metrics: v2 (positive Dice, small-polyp Dice); no normal images, no post-processing
-    primary: DACS lam 1 (amendment_v2.deployment_rule), 6 base runs, 2000 steps, checkpoint every 200,
-             Source-Risk pick per trajectory; paired Dice gain over the same base run's SourceOnly pick
-    confirmed_if: 95% joint-bootstrap interval of the primary gain lies above zero
-    also_reported: single deployed model (highest Source-Risk of the 6 picks) Dice
-    secondary: [DACS lam 1 vs source-only continuation, DACS without paste lam 0.5 vs SourceOnly,
-                DACS without paste lam 0.5 vs source-only continuation, source-only continuation vs SourceOnly,
-                small-polyp Dice gain of the primary]
-    script: benchmark/holdout.py  # evaluated once; no rule change or rerun with other settings afterwards
-  phase3_status: frozen_polypdb_hanoi
-  # No-paste extension fixed 2026-11-13 BEFORE running: the phase-2 finding "the cross-domain paste does
-  # not help" rested on ClinicDB and FAR; extend the same comparison to the remaining targets. Same
-  # variant (dacs_nopaste), lam 0.5, checkpoint spacing as the existing DACS runs (ETIS, ColonDB 200;
-  # PolypGen 400). Comparison: DACS - dacs_nopaste at lam 0.5, paired by base run (Dice, small-polyp
-  # Dice; normal FPR on PolypGen). Claim holds on a target if the Dice interval does not lie above zero.
-  nopaste_extension: {variant: dacs_nopaste, targets: [etis, colondb, polypgen], lam: 0.5, every: {etis: 200, colondb: 200, polypgen: 400}}
-  # New-patient test of H3 (Dice AND normal-image false positives), FROZEN 2026-11-13 in a commit
-  # BEFORE any training or prediction on the split. Target: FAR, the only target on disk with polyp
-  # and normal images and patient identifiers. Caveats fixed now: FAR was used for method development
-  # before 2026-11-01 and its transductive results are known; this test asks whether the gains hold
-  # for patients whose images were never used for adaptation, not whether they hold on unseen data.
-  new_patient_test:
-    scenario: far_split            # benchmark/data.py
-    split: benchmark/splits/far_patient_split.csv  # 444 duplicate-merged patient groups, seed 20261113,
-                                   # stratified 50/50 within polyp patients (186) and normal-only patients (258)
-    adaptation: unlabelled images of the 222 adaptation patients (4,016 images; no masks, no kind)
-    test: 222 held-out patients (198 polyp images from 93 patients, 3,967 normal images)
-    models:                        # 6 base runs each, 2000 steps, lr 1e-4, batch 8+8, checkpoint every 200,
-                                   # Source-Risk pick per trajectory, no post-processing, threshold 0.5
-      reference: continue_source   # strong target-free baseline, already trained (scored on the test patients)
-      primary: [dacs lam 1 (deployment rule), dacs_nopaste lam 0.5]
-      secondary: [dacs lam 0.5, source_only]
-    criteria:                      # each primary model judged separately against the reference
-      dice: paired Dice gain lower 95% bound > 0
-      fpr_margin: upper 95% bound of the paired normal-FPR (any pixel) increase <= +5 points
-                  # the same 5-point threshold the protocol already uses for a trade-off
-      h3_supported_on_new_patients: both criteria met
-    units: levels = image means over test images; differences paired by base run, averaged per patient
-           group, joint bootstrap over base runs and patient groups (2000 draws)
-    script: benchmark/newpatients.py   # evaluated once
-  # Result recorded after the single evaluation (2026-11-13), nothing above changed: both primary models
-  # met both criteria (results/benchmark/new_patients_far.md).
-  new_patient_status: evaluated_once_both_primary_supported
+validators:                     # supporting analysis; benchmark/validators.py
+  scored_for_every_candidate: 9
+  source_risk: mean native Dice on source validation
+  cmr_noise: {type: additive_gaussian, sigma: 0.05, seed: 20261031}
+
+postprocessing:                 # benchmark/postprocess.py
+  rule: remove 8-connected components smaller than 0.001 of the image (sensitivity 0.0041)

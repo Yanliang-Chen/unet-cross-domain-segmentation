@@ -3,7 +3,7 @@
 Usage:
   python -m benchmark.analyze --pools source_only [--name source_only] [--write-ensembles]
   python -m benchmark.analyze --pools source_only uda_adabn uda_minent --name clinicdb_all
-Writes runs/benchmark/analysis/<name>.json and .md. With --write-ensembles it also
+Writes <paths.BENCH>/analysis/<name>.json and .md. With --write-ensembles it also
 registers, per scenario, the equal-weight ensemble of the across-pool validator picks
 as pool ensemble_<name>; score that pool, then rerun this script to include it.
 """
@@ -15,8 +15,9 @@ from scipy.stats import kendalltau, spearmanr
 
 from benchmark.score import REGISTRY, SCORES
 from benchmark.validators import auroc, feature_validators, validator_scores
+from paths import BENCH
 
-OUT = Path("runs/benchmark/analysis")
+OUT = BENCH/"analysis"
 TARGETS = ("clinicdb", "colondb", "etis", "polypgen", "far", "polypdb", "far_split")
 VALIDATORS = ("source_risk", "iwcv", "dev", "devn", "entropy", "infomax", "bnm", "mcc", "snd",
               "mixval", "mixval_fg", "cmr_nhd_gauss", "cmr_ei_gauss", "cmr_nhd_fg_gauss",

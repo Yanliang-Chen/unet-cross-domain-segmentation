@@ -1,16 +1,16 @@
-# Example experiment: Kvasir-SEG source, CVC-ClinicDB target.
-# Run prepare_polyp_data.py before training on real images.
+# Source: Kvasir-SEG + PolypDB Simula centre. Run prepare_polyp_data.py, then prepare_source_v2.py, before training on real images.
 seed: 42
-data_dir: data/polyp_png
-run_dir: runs/unet
+data_dir: data/polyp_v2
+run_dir: runs/unet32/manual
 architecture: unet
 image_size: 256
 input_channels: 3
-base_channels: 16
+base_channels: 32
 batch_size: 8
 num_workers: 0
 learning_rate: 0.0003
+lr_schedule: cosine
 weight_decay: 0.0001
-epochs: 30
+epochs: 36
 amp_cuda: true
 augmentation: a0

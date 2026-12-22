@@ -8,9 +8,10 @@ import torch
 
 from datasets.files import index_images
 from datasets.polypgen import center_pairs
+from paths import BENCH, DATA
 
 ROOT = Path("data")
-CACHE = Path("runs/benchmark/cache")
+CACHE = BENCH/"cache"
 # PolypGen normal-image holdout and FAR duplicate-merged patient groups, exported 2026-11-13 from the
 # earlier local split files (runs/real/negative_context/split.json, runs/real/far_confirmatory/freeze.json)
 SPLITS = Path(__file__).parent/"splits"
@@ -35,13 +36,13 @@ def _row(image, mask, kind, group, role):
 def scenario_rows(name):
     """Rows with role 'val' (validator input), 'test' (labelled) or 'both' (transductive)."""
     if name == "source_val":
-        return [_row(i, m, "polyp", "", "test") for i, m in _pairs(ROOT/"polyp_png/source_val")]
+        return [_row(i, m, "polyp", "", "test") for i, m in _pairs(DATA/"source_val")]
     if name == "clinicdb":
-        with (ROOT/"polyp_png/split_manifest.csv").open(newline="", encoding="utf-8") as stream:
+        with (DATA/"split_manifest.csv").open(newline="", encoding="utf-8") as stream:
             groups = {r["sample_id"]: r["group_id"] for r in csv.DictReader(stream)}
         rows = [_row(p, None, "unknown", groups[p.stem], "val")
-                for p in index_images(ROOT/"polyp_png/target_select/images")]
-        rows += [_row(i, m, "polyp", groups[i.stem], "test") for i, m in _pairs(ROOT/"polyp_png/target_test")]
+                for p in index_images(DATA/"target_select/images")]
+        rows += [_row(i, m, "polyp", groups[i.stem], "test") for i, m in _pairs(DATA/"target_test")]
         if sum(r["role"] == "val" for r in rows) != 185 or len(rows) != 612:
             raise ValueError("ClinicDB split changed")
         return rows

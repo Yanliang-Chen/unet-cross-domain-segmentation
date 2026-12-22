@@ -7,6 +7,7 @@ from pathlib import Path
 
 import yaml
 
+from paths import DATA, SOURCE_RUNS
 from scripts.check_protocol import check_protocol
 
 
@@ -30,8 +31,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--protocol", default="protocol.yaml")
     parser.add_argument("--config", default="config.yaml")
-    parser.add_argument("--data-dir", default="data/polyp_png")
-    parser.add_argument("--run-root", default="runs/real")
+    parser.add_argument("--data-dir", default=str(DATA))
+    parser.add_argument("--run-root", default=str(SOURCE_RUNS))
     parser.add_argument("--device", choices=["auto", "cuda", "mps", "cpu"], default="auto")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--only", help="One cell, e.g. a0_seed42")

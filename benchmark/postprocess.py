@@ -4,7 +4,7 @@ Usage:
   python -m benchmark.postprocess --scenarios clinicdb etis colondb polypgen far
 Each trajectory's Source-Risk pick is predicted once at native resolution; predicted
 components smaller than min_area x image area are removed. Per-image results are cached in
-runs/benchmark/postprocess/<scenario>/<id>.npz; the table goes to
+<paths.BENCH>/postprocess/<scenario>/<id>.npz; the table goes to
 results/benchmark/postprocessing.md.
 """
 import argparse
@@ -17,11 +17,12 @@ from torch.nn import functional as F
 
 from benchmark.analyze import image_sets, load_pools
 from benchmark.data import build_cache
-from benchmark.report import BOOTSTRAP, RESULTS, SEED, trajectories, unit_note
+from paths import BENCH
+from benchmark.report import BOOTSTRAP, MAIN_LAMS, RESULTS, SEED, trajectories, unit_note
 from benchmark.score import BATCH, REGISTRY, SCORES, load_models, predict
 from utils import choose_device
 
-OUT = Path("runs/benchmark/postprocess")
+OUT = BENCH/"postprocess"
 POOLS = ("source_only", "uda_continue", "uda_dacs", "uda_minent_mmd", "uda_fda")
 ORDER = ("source_only", "continue", "dacs", "minent_mmd", "fda")
 MIN_AREAS = (0.001, 0.0041)
@@ -93,7 +94,7 @@ def scenario_table(scenario, rows, registry, device, rng):
     test = np.array([r["role"] in ("test", "both") for r in cache["rows"]])
     sets = image_sets(meta, test)
     polyp, small, normal = sets["polyp"], sets["small"], sets["normal"]
-    picks = {k: max(v, key=lambda r: r["validators"]["source_risk"]) for k, v in trajectories(rows).items()}
+    picks = {k: max(v, key=lambda r: r["validators"]["source_risk"]) for k, v in trajectories(rows).items() if k[2] in MAIN_LAMS}
     cache["gpu_images"] = cache["images"].to(device)
     cache["masks"] = [m.numpy() if m is not None else None for m in cache["masks"]]
     (OUT/scenario).mkdir(parents=True, exist_ok=True)

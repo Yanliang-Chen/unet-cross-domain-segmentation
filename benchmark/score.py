@@ -1,9 +1,9 @@
 """Score candidate checkpoints: native-resolution test metrics and validator statistics.
 
 Usage:
-  python -m benchmark.score register-source        # 180 existing source-only checkpoints
+  python -m benchmark.score register-source        # every epoch of the six source runs
   python -m benchmark.score run --pool source_only [--scenarios clinicdb etis]
-Outputs one npz per candidate in runs/benchmark/scores/<pool>/; existing files are kept.
+Outputs one npz per candidate in <paths.BENCH>/scores/<pool>/; existing files are kept.
 """
 import argparse
 import json
@@ -17,17 +17,18 @@ from torch.nn import functional as F
 from benchmark.data import SCENARIOS, build_cache
 from benchmark.validators import image_statistics
 from models.unet import build_model
+from paths import BENCH, SOURCE_RUNS
 from scripts.check_protocol import sha256
-from utils import choose_device
+from utils import choose_device, read_config
 
-REGISTRY = Path("runs/benchmark/candidates")
-SCORES = Path("runs/benchmark/scores")
+REGISTRY = BENCH/"candidates"
+SCORES = BENCH/"scores"
 SIGMA, NOISE_SEED, BATCH = 0.05, 20261031, 64
 
 
 def register_source():
     rows = []
-    for run in sorted(Path("runs/real").glob("a[01]_seed4[234]")):
+    for run in sorted(SOURCE_RUNS.glob("a[01]_seed4[234]")):
         augmentation, seed = re.fullmatch(r"(a[01])_seed(\d+)", run.name).groups()
         for path in sorted((run/"checkpoints").glob("epoch_*.pt")):
             epoch = int(path.stem.split("_")[1])
@@ -35,11 +36,23 @@ def register_source():
                          "lam": 0.0, "augmentation": augmentation, "seed": int(seed),
                          "step": epoch, "run": run.name, "checkpoints": [str(path)],
                          "scenarios": "all"})
-    if len(rows) != 180:
-        raise ValueError(f"Expected 180 source checkpoints, found {len(rows)}")
+    expected = 6*int(read_config("protocol.yaml")["epochs"])
+    if len(rows) != expected:
+        raise ValueError(f"Expected {expected} source checkpoints, found {len(rows)}")
     REGISTRY.mkdir(parents=True, exist_ok=True)
     (REGISTRY/"source_only.json").write_text(json.dumps(rows, indent=1)+"\n", encoding="utf-8")
     print("registered", len(rows))
+
+
+def source_pick(run):
+    """The run's SourceOnly model: highest native-resolution source-validation Dice (first on ties), the
+    same Source-Risk rule as every deployed model. It is also the warm start of every adaptation run."""
+    rows = [r for r in json.loads((REGISTRY/"source_only.json").read_text(encoding="utf-8")) if r["run"] == run]
+    paths = [SCORES/"source_only"/"source_val"/f"{r['id']}.npz" for r in rows]
+    if not rows or not all(p.exists() for p in paths):
+        raise FileNotFoundError(f"Score source_only on source_val before adapting {run}")
+    risk = [float(np.nanmean(np.load(p)["dice"])) for p in paths]
+    return Path(rows[int(np.argmax(risk))]["checkpoints"][0])
 
 
 def load_models(paths, device):

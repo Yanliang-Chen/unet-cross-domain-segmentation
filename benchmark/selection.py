@@ -5,7 +5,7 @@ Usage:
   python -m benchmark.analyze --pools <the 13 original pools> --name v2_all
   python -m benchmark.analyze --pools <all 16 pools in report.POOLS> --name v2_full
   python -m benchmark.selection
-Reads runs/benchmark/analysis/{v2_source_only,v2_all,v2_full}.json and results/benchmark/<target>/
+Reads <paths.BENCH>/analysis/{v2_source_only,v2_all,v2_full}.json and results/benchmark/<target>/
 candidates.csv; writes results/benchmark/selection.md.
 Part 1, the deployment rule: Source-Risk picks one checkpoint inside each trajectory; how far below the
 trajectory's best saved checkpoint it lands, per target and method, and where it fails.
@@ -71,13 +71,11 @@ def main():
              "Positive-polyp Dice (v2 metrics), image means. H4 is a supporting analysis: it explains how the "
              "deployed checkpoint is chosen without target labels and where that choice fails.", "",
              "## 1. The deployment rule: Source-Risk inside each trajectory", "",
-             "Each trajectory is one method × base run × λ with its saved checkpoints (SourceOnly: the 30 epochs of a "
+             "Each trajectory is one method × base run × λ with its saved checkpoints (SourceOnly: the epochs of a "
              "source run). Pick = the checkpoint with the highest source-validation Dice; best = the best saved "
              "checkpoint by target Dice (needs labels); regret = best − pick. Failures = trajectories with regret "
              f"≥ {FAIL} Dice, a descriptive threshold set after the curves analysis (about the size of a typical "
-             "method gain), not a test. Checkpoint spacing differs by target (every 200 steps on ClinicDB, ETIS, "
-             "ColonDB; every 400 for the methods on PolypGen and FAR), so regret is not comparable across "
-             "spacings.", "",
+             "method gain), not a test. Adapted runs save a checkpoint every 400 steps.", "",
              "| Target | Method | Trajectories | Pick Dice | Best Dice | Mean regret | Max regret | Failures |",
              "|---|---|---:|---:|---:|---:|---:|---:|"]
     for s in TARGETS:
@@ -91,9 +89,7 @@ def main():
               "original pool plus the later source-only continuation and DACS ablations (no paste; no confidence "
               "weight on ClinicDB and FAR). Oracle = best candidate by target labels. Loss = Oracle Dice − picked "
               "Dice, 95% interval from the group bootstrap in analyze.py. Rank = Source-Risk's position among the "
-              "validators scored for every candidate (1 = smallest loss). `clinicdb/clinicdb_full.md` is the v1 "
-              "analysis of ClinicDB's 1,860-candidate pool, the only adapted pool with all 19 validators "
-              "(ClinicDB has no empty masks, so v1 = v2 there). The loss interval resamples the Dice groups: "
+              "validators scored for every candidate (1 = smallest loss).The loss interval resamples the Dice groups: "
               + "; ".join(f"{NAMES[t]}: {UNITS[t]}" for t in TARGETS) + ".", "",
               "| Target | Pool | Methods | Candidates | Validators scored | Oracle Dice | Source-Risk pick | Source-Risk loss [95% CI] | Source-Risk rank | Best other validator | Worst validator |",
               "|---|---|---:|---:|---|---|---|---|---:|---|---|"]

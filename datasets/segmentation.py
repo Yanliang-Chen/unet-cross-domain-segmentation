@@ -55,11 +55,19 @@ class SegmentationDataset(Dataset):
         self.pairs = [(p, by_stem[p.stem]) for p in images]
         self.size = int(image_size)
         self.channels = input_channels
+        self.cache = {}                      # decoded uint8 pairs; every epoch after the first skips disk
 
     def __len__(self):
         return len(self.pairs)
 
     def __getitem__(self, index):
+        if index not in self.cache:
+            x, y = self.load(index)
+            self.cache[index] = (x*255).round().to(torch.uint8), y.to(torch.uint8)
+        x, y = self.cache[index]
+        return x.float()/255, y.float()
+
+    def load(self, index):
         image_path, mask_path = self.pairs[index]
         x = load_image(image_path, self.size, self.channels)
         with Image.open(mask_path) as mask:

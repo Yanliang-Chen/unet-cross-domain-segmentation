@@ -17,9 +17,10 @@ from pathlib import Path
 import numpy as np
 
 from benchmark.analyze import load_pools
-from benchmark.data import ROOT, SCENARIOS, scenario_rows
+from benchmark.data import ROOT, SCENARIOS, _pairs, scenario_rows
 from benchmark.report import POOLS, RESULTS, base_run, trajectories
 from benchmark.score import SCORES
+from paths import DATA
 
 OUT = RESULTS.parent/"manifests"
 PER_IMAGE = RESULTS.parent/"per_image"
@@ -42,9 +43,9 @@ def relative(path):
 
 def data_manifests():
     OUT.mkdir(parents=True, exist_ok=True)
-    source_train = [{"image": str(p), "mask": str(ROOT/"polyp_png/source_train/masks"/p.name), "kind": "polyp",
+    source_train = [{"image": str(p), "mask": str(m), "kind": "polyp",
                      "group": "", "role": "train"}
-                    for p in sorted((ROOT/"polyp_png/source_train/images").glob("*"))]
+                    for p, m in _pairs(DATA/"source_train")]
     for scenario, rows in [("source_train", source_train), *((s, scenario_rows(s)) for s in SCENARIOS)]:
         with (OUT/f"{scenario}.csv").open("w", newline="", encoding="utf-8") as stream:
             w = csv.writer(stream)

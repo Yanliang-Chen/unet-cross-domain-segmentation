@@ -1,10 +1,9 @@
-"""New-patient test of H3 on FAR (benchmark_protocol.yaml: amendment_v2.new_patient_test).
+"""New-patient evaluation on FAR: a repeat, since the U-Net-16 version was already tested on this split.
 
 Usage:
   python -m benchmark.newpatients
 Adaptation uses the unlabelled images of half the FAR patients; Dice and normal-image FPR are
 measured on the other half, never seen during adaptation. Writes results/benchmark/new_patients_far.md.
-Run once, after the rule was committed.
 """
 from benchmark.analyze import load_pools
 from benchmark.compare import Target, interval
@@ -23,14 +22,14 @@ def main():
     table, units = load_pools(POOLS, features=False)
     t = Target(SCENARIO, table[SCENARIO], units[SCENARIO])
     sets = t.sets
-    lines = ["# New-patient test on FAR (amendment v2)", "",
+    lines = ["# New patients on FAR (repeat evaluation)", "",
              f"Test patients never used for adaptation: {int(sets['polyp'].sum())} polyp images and "
              f"{int(sets['normal'].sum())} normal images; adaptation used the unlabelled images of the other "
              "patients. **Levels** are image means over the test images (mean of 6 base runs). **Differences** "
              "are paired by base run and averaged per patient group, with 95% intervals from a joint bootstrap "
              "over base runs and patient groups. Groups resampled per endpoint: Dice, the 93 test patients with "
              "polyp images; small-polyp Dice, 47; normal-image FPR, all 222 test patients (those with normal "
-             "images). Rule frozen in a commit before any run; evaluated once.", "",
+             "images). Criteria carried over from the U-Net-16 version, which was already evaluated on these patients.", "",
              "## Pre-set criteria (reference: source-only continuation)", "",
              "| Model | Δ Dice [95% CI] | Dice criterion (lower bound > 0) | Δ normal FPR, points [95% CI] | FPR criterion (upper bound ≤ +5) | H3 on new patients |",
              "|---|---|---|---|---|---|"]

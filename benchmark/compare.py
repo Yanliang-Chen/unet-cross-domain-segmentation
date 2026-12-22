@@ -15,7 +15,7 @@ per-group differences averaged over lambdas per base run; joint bootstrap over b
 import numpy as np
 
 from benchmark.analyze import image_sets, load_pools
-from benchmark.report import BOOTSTRAP, POOLS, RESULTS, SEED, UNITS, base_run, paired, trajectories, unit_note
+from benchmark.report import BOOTSTRAP, MAIN_LAMS, POOLS, RESULTS, SEED, UNITS, base_run, paired, trajectories, unit_note
 from benchmark.score import SCORES
 
 TARGETS = ("clinicdb", "etis", "colondb", "polypgen", "far")
@@ -25,10 +25,10 @@ LABELS = {"dacs": "DACS", "minent_mmd": "MinEnt+MMD", "fda": "FDA", "minent": "M
           "continue_source": "Source-only continuation", "dacs_nopaste": "DACS without paste",
           "dacs_noweight": "DACS without confidence weight"}
 H2 = {"minent_mmd": ("minent", "mmd"), "dacs": ("minent", "mmd", "fda")}
-H2_TARGETS = ("clinicdb", "etis", "colondb")
+H2_TARGETS = ("clinicdb",)          # the only target where MinEnt and MMD are run
 METHODS = ("dacs", "minent_mmd", "fda", "minent", "mmd", "dann", "continue", "continue_source", "adabn")
 ABLATION_TARGETS, ABLATIONS = ("clinicdb", "etis", "colondb", "polypgen", "far"), ("dacs_nopaste", "dacs_noweight")
-RULE_METHODS, RULE_LAMS = ("dacs", "minent_mmd", "fda"), (0.1, 0.5, 1.0)
+RULE = ("dacs", 1.0)                # carried over from the U-Net-16 version, not re-selected
 
 
 class Target:
@@ -67,7 +67,8 @@ class Target:
                                "empty": "empty"}[name]].any())
 
     def keys(self, algorithm, lam=None):
-        return sorted(k for k in self.picks if k[0] == algorithm and (lam is None or k[2] == lam))
+        return sorted(k for k in self.picks if k[0] == algorithm
+                      and (k[2] in MAIN_LAMS if lam is None else k[2] == lam))
 
     def partner(self, key, reference):
         """Same base run and lambda; a reference trained only at lambda 0 pairs with every lambda."""
@@ -106,8 +107,7 @@ def h2_table(targets):
     lines = ["# H2: direct paired comparisons (amendment v2)", "",
              "Gain = method − comparator, same base run and lambda, positive-polyp Dice; 95% interval from "
              f"{BOOTSTRAP} joint bootstrap draws over base runs and groups. Wins = trajectories with a "
-             "positive mean difference. Supported if the interval excludes zero against every named "
-             "comparator on at least 2 of 3 targets.", "",
+             "positive mean difference. One target only, so this is descriptive.", "",
              "Resampling groups: " + "; ".join(f"{NAMES[s]}: {UNITS[s]}" for s in H2_TARGETS) + ".", "",
              "| Method | Comparator | " + " | ".join(NAMES[s] for s in H2_TARGETS) + " |",
              "|---|---|" + "---|"*len(H2_TARGETS)]
@@ -122,9 +122,8 @@ def h2_table(targets):
                 cells.append(f"{interval(g)} ({g[3]}/{g[4]})")
             lines.append(f"| {LABELS[method]} | {LABELS[c]} | " + " | ".join(cells) + " |")
         n = sum(passed.values())
-        verdicts.append(f"- **{LABELS[method]}:** interval above zero against every comparator on {n}/3 targets "
-                        f"({', '.join(NAMES[s] for s in H2_TARGETS if passed[s]) or 'none'}) → "
-                        + ("supported." if n >= 2 else "means support it, direct comparison inconclusive."))
+        verdicts.append(f"- **{LABELS[method]}:** interval above zero against every comparator on ClinicDB: "
+                        + ("yes." if n else "no."))
     return lines + ["", *verdicts, ""]
 
 
@@ -204,19 +203,14 @@ def endpoint_table(targets, paired_tables):
 
 
 def deployment(targets):
-    clinic = targets["clinicdb"]
-    scores = {(a, l): clinic.level(a, "dice", l) for a in RULE_METHODS for l in RULE_LAMS}
-    method, lam = max(scores, key=scores.get)
-    lines = ["# Deployment rule (amendment v2, post hoc)", "",
-             "Rule: (method, λ) with the highest mean deployed Dice on ClinicDB among "
-             "{DACS, MinEnt+MMD, FDA} × {0.1, 0.5, 1}; checkpoint = Source-Risk pick per trajectory; single "
+    method, lam = RULE
+    lines = ["# Single deployed model", "",
+             f"Rule: {LABELS[method]}, λ={lam:g}, fixed before training because the earlier U-Net-16 version chose it on "
+             "ClinicDB; checkpoint = Source-Risk pick per trajectory; single "
              "model = the base run whose pick has the highest Source-Risk. Every target had been seen when the "
              "rule was written, so this is not an independent confirmation. Dice, Small Dice and FPR columns are "
              "image means; the gain column is paired and bootstrapped over base runs and groups (" +
              "; ".join(f"{NAMES[s]}: {UNITS[s]}" for s in TARGETS) + ").", "",
-             "ClinicDB mean deployed Dice by (method, λ): "
-             + "; ".join(f"{LABELS[a]} λ{l:g} {v:.3f}" for (a, l), v in sorted(scores.items(), key=lambda x: -x[1])), "",
-             f"**Rule picks {LABELS[method]}, λ={lam:g}.**", "",
              "| Target | λ used | Single model (run, step) | Dice | Small Dice | Normal FPR | Empty FPR | 6-run mean Dice [min, max] | Gain vs SourceOnly, 6 runs [95% CI] | SourceOnly single model Dice / FPR |",
              "|---|---:|---|---:|---:|---:|---:|---|---|---|"]
     for s in TARGETS:
@@ -250,16 +244,14 @@ def controls_table(targets):
     lines = ["# Phase 2: source-only continued training (amendment v2)", "",
              "Source-only continuation = the control's source batches without the target forward, so target "
              "images never reach the network (one set of 6 runs, scored on every target). Paired differences "
-             "(same base run; lambdas averaged) with 95% intervals; normal FPR in percentage points.", ""]
-    # the last two rows were added after the no-paste extension: a post hoc comparison on targets
-    # already examined, at the single lambda (0.5) where both DACS variants exist
+             "(same base run; λ 0.5 unless named) with 95% intervals; normal FPR in percentage points.", ""]
     rows = [("continue", None, "continue_source", "Control − source-only continuation (target images in BatchNorm)"),
             ("continue_source", None, "source_only", "Source-only continuation − SourceOnly (more source training)"),
             ("dacs", None, "continue_source", "DACS − source-only continuation"),
             ("minent_mmd", None, "continue_source", "MinEnt+MMD − source-only continuation"),
             ("fda", None, "continue_source", "FDA − source-only continuation"),
-            ("dacs", 0.5, "continue_source", "DACS λ=0.5 − source-only continuation (post hoc)"),
-            ("dacs_nopaste", 0.5, "continue_source", "DACS without paste λ=0.5 − source-only continuation (post hoc)")]
+            ("dacs", 1.0, "continue_source", "DACS λ=1 − source-only continuation"),
+            ("dacs_nopaste", 0.5, "continue_source", "DACS without paste − source-only continuation")]
     for s in TARGETS:
         t = targets[s]
         if not t.keys("continue_source"):
@@ -279,7 +271,7 @@ def controls_table(targets):
 
 def ablation_table(targets):
     lines = ["# Phase 2: DACS ablations (amendment v2)", "",
-             "λ = 0.5 only; checkpoint spacing as the existing DACS runs (ClinicDB, ETIS, ColonDB 200; PolypGen, FAR 400 steps). "
+             "λ = 0.5 only; a checkpoint every 400 steps. "
              "Without paste: teacher pseudo-label loss on jittered target images. Without confidence weight: "
              "weight 1 outside the pasted polyp. Paired differences DACS − variant, same base run; 95% intervals.", ""]
     for s in ABLATION_TARGETS:

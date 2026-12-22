@@ -2,6 +2,7 @@
 import argparse
 import csv
 import json
+import math
 import platform
 import subprocess
 from importlib import metadata as package_metadata
@@ -40,6 +41,16 @@ def configured_loss(logits, masks, cfg):
     if cfg.get("loss", "bce_dice") == "bce_dice":
         return bce_dice_loss(logits, masks)
     raise ValueError(f"Unknown loss: {cfg['loss']}")
+
+
+def learning_rate(cfg, epoch):
+    """Constant, or cosine decay per epoch from the base rate towards zero."""
+    base = float(cfg["learning_rate"])
+    if cfg.get("lr_schedule", "constant") == "constant":
+        return base
+    if cfg["lr_schedule"] == "cosine":
+        return base*0.5*(1+math.cos(math.pi*epoch/int(cfg["epochs"])))
+    raise ValueError(f"Unknown lr_schedule: {cfg['lr_schedule']}")
 
 
 @torch.inference_mode()
@@ -134,6 +145,9 @@ def main():
             raise ValueError("Random-stream policy differs from the frozen protocol")
         if "training_image_size" in protocol and int(cfg["image_size"]) != int(protocol["training_image_size"]):
             raise ValueError("Training image size differs from the frozen protocol")
+        for key, value in protocol["source_training"].items():
+            if cfg.get(key) != value:
+                raise ValueError(f"{key} differs from the frozen protocol: {cfg.get(key)} != {value}")
         if loss_name != protocol.get("training_loss", "bce_dice"):
             raise ValueError("Training loss differs from the frozen protocol")
     seed_everything(int(cfg["seed"]))
@@ -229,6 +243,8 @@ def main():
             writer.writerow(["epoch", "train_loss", "source_val_loss", "source_val_dice",
                              "source_val_iou", "device"])
         for epoch in range(start_epoch, int(cfg["epochs"])):
+            for group in optimizer.param_groups:
+                group["lr"] = learning_rate(cfg, epoch)
             model.train()
             loss_sum = 0.0
             count = 0
