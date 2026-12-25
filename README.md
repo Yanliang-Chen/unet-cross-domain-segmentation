@@ -1,47 +1,52 @@
 # Unsupervised Domain Adaptation for Polyp Segmentation with a Fixed U-Net
 
-Can a plain U-Net trained on one hospital's colonoscopy images be adapted to new hospitals, devices and patients, using only their **unlabelled** images, so that it segments polyps better than if it were simply trained longer? And does adaptation raise false positives on normal images?
+Can a plain U-Net trained on labelled colonoscopy images be adapted to new hospitals, devices and patients, using only their **unlabelled** images, so that it segments polyps better than if it were simply trained longer? And does adaptation raise false positives on normal images?
 
-This repository holds the code, pre-registered protocol and results of a benchmark that answers this:
+This repository holds the code, protocol and results of a benchmark that answers this:
 
-- the **U-Net is fixed** (Ronneberger et al.; base width 16, depth 4, 256×256 input);
-- 11 adaptation methods are compared on 5 target domains;
-- every deployed model is paired with two references: a matched continued-training control, and a source-only continuation that never sees target data;
-- the main claims are checked by two tests frozen before any run.
+- the **U-Net is fixed** (Ronneberger et al.; base width 32, depth 4, 256×256 input, 7.85 M parameters);
+- it is trained on 3,327 labelled images: 800 from Kvasir-SEG and 2,527 from PolypDB's Simula centre;
+- 11 adaptation methods are compared: all on ClinicDB, the main ones on five target domains;
+- every adapted model is paired with **source-only continuation**, the same model trained equally long without seeing target data;
+- the protocol was committed before any training of this version; MinEnt and MMD were later extended from ClinicDB to all five targets.
 
 ## Key results
 
-Deployed Dice on polyp images; mean of 6 source runs. Normal-image false-positive rate in brackets.
+Deployed Dice on polyp images, mean of 6 source runs, λ=0.5. Normal-image false-positive rate in brackets.
 
-| Method | ClinicDB | ETIS | ColonDB | PolypGen | FAR | PolypDB Hanoi (holdout) |
-|---|---:|---:|---:|---:|---:|---:|
-| DACS | 0.686 | 0.403 | 0.609 | 0.617 (37%) | 0.565 (45%) | 0.788 |
-| DACS without paste (λ=0.5) | 0.700 | 0.431 | 0.580 | 0.624 (16%) | 0.570 (36%) | 0.790 |
-| MinEnt+MMD | 0.670 | 0.412 | 0.568 | 0.615 (40%) | 0.542 (65%) | – |
-| FDA | 0.650 | 0.430 | 0.508 | 0.629 (37%) | 0.563 (54%) | – |
-| Source-only continuation | 0.654 | 0.379 | 0.514 | 0.601 (27%) | 0.533 (54%) | 0.774 |
-| Continued-training control | 0.637 | 0.338 | 0.435 | 0.615 (79%) | 0.492 (74%) | – |
-| SourceOnly | 0.610 | 0.366 | 0.444 | 0.582 (25%) | 0.510 (57%) | 0.751 |
+| Method | ClinicDB | ETIS | ColonDB | PolypGen | FAR |
+|---|---:|---:|---:|---:|---:|
+| DACS | 0.808 | 0.644 | 0.737 | 0.741 (16%) | 0.699 (47%) |
+| DACS without paste | 0.787 | 0.616 | 0.681 | 0.744 (9%) | 0.708 (37%) |
+| MinEnt+MMD | 0.785 | 0.603 | 0.665 | 0.737 (12%) | 0.697 (46%) |
+| MinEnt | 0.792 | 0.598 | 0.655 | 0.737 (8%) | 0.699 (36%) |
+| MMD | 0.778 | 0.607 | 0.674 | 0.735 (15%) | 0.684 (54%) |
+| FDA | 0.784 | 0.607 | 0.616 | 0.733 (24%) | 0.674 (54%) |
+| AdaBN | 0.808 | 0.575 | 0.704 | 0.672 (53%) | 0.546 (86%) |
+| Continued-training control | 0.794 | 0.606 | 0.685 | 0.736 (16%) | 0.691 (49%) |
+| Source-only continuation | 0.788 | 0.588 | 0.654 | 0.736 (13%) | 0.699 (46%) |
+| SourceOnly | 0.797 | 0.577 | 0.659 | 0.739 (15%) | 0.685 (47%) |
 
-- **Adaptation helps.**
-  - DACS beats SourceOnly on all five targets (+0.032 to +0.165 Dice).
-  - It beats the target-free source-only continuation on four of them.
-- **Confirmed on unseen data.** Both tests were frozen in a commit before any run and evaluated once:
-  - **New hospital** (PolypDB Hanoi): DACS λ=1 over SourceOnly, +0.035 [+0.023, +0.049].
-  - **New patients** (FAR, 222 patients never used for adaptation), against source-only continuation:
-    - DACS λ=1: Dice +0.042 [+0.013, +0.073], false positives −8.2 [−15.5, −0.7] points;
-    - DACS without paste: Dice +0.036 [+0.010, +0.062], false positives −12.7 [−15.7, −9.9] points.
-- **What works.** Teacher pseudo-label self-training is the active part of DACS. The cross-domain paste helps only on ColonDB and adds 7–9 points of false positives.
-- **Caveats.**
-  - Letting target images into BatchNorm, with no target loss, hurts by itself: up to +51 points of false positives. The usual "continued training" control therefore overstates gains.
-  - On PolypGen every method raises false positives over SourceOnly.
-  - Choosing a checkpoint within one method is reliable; choosing among methods without labels is not.
+- **DACS helps on three of five targets.** Against source-only continuation:
+  - ClinicDB +0.025 [+0.003, +0.059], ETIS +0.057 [+0.031, +0.083], ColonDB +0.083 [+0.056, +0.112];
+  - PolypGen +0.006 [−0.005, +0.015] and FAR −0.000 [−0.014, +0.013]: not enough evidence.
+- **Most other methods do not help.**
+  - MinEnt, MMD, MinEnt+MMD and FDA beat source-only continuation on none of the five targets; FDA is worse on ColonDB and raises false positives.
+  - Of the five methods run on ClinicDB only, none beats it.
+  - AdaBN helps on ClinicDB and ColonDB but collapses on PolypGen and FAR.
+- **The gains do not carry over to the two further evaluations:**
+  - **PolypDB Hanoi:** SourceOnly already reaches 0.884. DACS λ=1 is slightly worse, −0.010 [−0.020, −0.000].
+  - **New FAR patients**, against source-only continuation: DACS λ=1 +0.012 [−0.009, +0.034] and DACS without paste +0.016 [−0.004, +0.038]. Neither meets the Dice criterion.
+- **MinEnt lowers false positives on FAR** by 9.3 points against source-only continuation, with no visible change in Dice.
+- **The cross-domain paste is a trade-off.** It adds Dice on ColonDB (+0.056) and 6–9 points of false positives on PolypGen and FAR. Without it, false positives on new FAR patients fall by several points against source-only continuation: −5.7 [−10.0, −1.5].
 
-Paired 95% intervals bootstrap jointly over source runs and patient/video/centre groups. See [REPORT_BASIS.md](REPORT_BASIS.md) for every number, its source table and the limitations.
+All target sets were already used during development, so nothing here is a test on unseen data.
+
+Paired 95% intervals bootstrap jointly over source runs and patient/video/centre groups. See [REPORT_BASIS.md](REPORT_BASIS.md) for the main results with their source tables and the limitations; all tables are in `results/benchmark/`.
 
 ![Paired gains per target](results/benchmark/figures/gains.png)
 
-![FAR new-patient test](results/benchmark/figures/new_patients.png)
+![FAR new patients](results/benchmark/figures/new_patients.png)
 
 ## Repository structure
 
@@ -55,8 +60,9 @@ Paired 95% intervals bootstrap jointly over source runs and patient/video/centre
 │   ├── validators.py                     19 label-free validators
 │   ├── splits/                           PolypGen normal hold-out, FAR patient groups and patient split
 │   └── ...                               one module per analysis (see Usage)
+├── paths.py                              data and run folders
 ├── protocol.yaml                         source-model protocol and data split hashes
-├── benchmark_protocol.yaml               pre-registered benchmark rules, including amendment v2
+├── benchmark_protocol.yaml               benchmark rules, fixed before training
 ├── results/
 │   ├── benchmark/                        result tables (*.md, candidates.csv) and figures/
 │   ├── manifests/                        data manifests with SHA-256, deployed models, environment
@@ -86,42 +92,37 @@ Download the archives below into `data/`. Their sizes and SHA-256 hashes are in 
 
 | Dataset | Role | Source | Archive |
 |---|---|---|---|
-| Kvasir-SEG | source | [Simula](https://datasets.simula.no/kvasir-seg/) | `kvasir-seg.zip` |
+| Kvasir-SEG | source (800 train, 200 validation) | [Simula](https://datasets.simula.no/kvasir-seg/) | `kvasir-seg.zip` |
 | CVC-ClinicDB | target (inductive split) | [CVC](https://pages.cvc.uab.es/CVC-Colon/index.php/databases/) | `CVC/CVC-ClinicDB_datasets.zip` |
 | CVC-ColonDB, ETIS-LaribPolypDB | targets | PraNet test set ([PraNet](https://github.com/DengPingFan/PraNet)) | `TestDataset.zip` |
 | PolypGen (C1–C6 + negative sequences) | target | Ali et al., [Scientific Data 2023](https://www.nature.com/articles/s41597-023-01981-y) | `PolypGen2021_MultiCenterData_v3.zip` |
-| FAR-POLYP-SEG | target, new-patient test | [Zenodo](https://doi.org/10.5281/zenodo.20284781) | `FAR-POLYP-SEG/Dataset.zip` |
-| PolypDB (Hanoi centre, white light only) | frozen holdout | [OSF](https://osf.io/pr7ms/), no licence stated, research use only | `PolypDB/PolypDB.zip` |
+| FAR-POLYP-SEG | target, new-patient evaluation | [Zenodo](https://doi.org/10.5281/zenodo.20284781) | `FAR-POLYP-SEG/Dataset.zip` |
+| PolypDB (white light only) | source (Simula centre), further evaluation (Hanoi centre) | [OSF](https://osf.io/pr7ms/), no licence stated, research use only | `PolypDB/PolypDB.zip` |
 
 Splits:
-- **Source and ClinicDB:** generated by `scripts/prepare_polyp_data.py` and locked by SHA-256 in `protocol.yaml`.
+- **Kvasir-SEG and ClinicDB:** generated by `scripts/prepare_polyp_data.py`.
+- **Expanded source set:** `scripts/prepare_source_v2.py` adds the PolypDB Simula images and drops 31 near-duplicates, listed in [source_v2_exclusions.csv](results/manifests/source_v2_exclusions.csv). The result is locked by SHA-256 in `protocol.yaml`.
 - **PolypGen and FAR:** the normal-image hold-out and patient groups are in [benchmark/splits/](benchmark/splits/).
 
 ## Usage
 
-Build the scenario caches, train the six source runs and register them:
+Build the source set and the scenario caches:
+
+```bash
+python -m scripts.prepare_source_v2
+```
 
 ```bash
 python -m benchmark.data
 ```
 
-```bash
-python -m scripts.run_matrix
-```
+Then train the six source models, run every adaptation and score everything. This took about 30 hours on an RTX 5070. It can be restarted; finished work is kept:
 
 ```bash
-python -m benchmark.score register-source
+bash benchmark/run_all.sh
 ```
 
-Run one target end to end (control, adaptation methods, scoring, analysis). `LAMS` and `EVERY` set λ values and checkpoint spacing:
-
-```bash
-bash benchmark/run_scenario.sh etis dacs minent_mmd fda
-```
-
-```bash
-python -m benchmark.report --scenario etis
-```
+The tables and figures are built separately:
 
 | Command | Purpose |
 |---|---|
@@ -132,41 +133,24 @@ python -m benchmark.report --scenario etis
 | `python -m benchmark.score run --pool <pool> --scenarios source_val <s>` | Native-resolution metrics and validator scores |
 | `python -m benchmark.analyze --pools <pools...> --name <name>` | Oracle, selection loss, label budget |
 | `python -m benchmark.report --scenario <s>` | Paired-gain table for one target |
-| `python -m benchmark.compare` | H2, endpoints, deployment rule, controls, ablations |
+| `python -m benchmark.compare` | Comparison with source-only continuation, endpoints, single model, ablations |
 | `python -m benchmark.selection` | Checkpoint selection (needs `analyze` runs `v2_source_only`, `v2_all`, `v2_full`) |
 | `python -m benchmark.postprocess` | Small-component post-processing of deployed models |
-| `python -m benchmark.curves` | λ and training-length curves, small-polyp Dice |
-| `python -m benchmark.holdout` | Frozen PolypDB Hanoi test (evaluated once) |
-| `python -m benchmark.newpatients` | Frozen FAR new-patient test (evaluated once) |
+| `python -m benchmark.exploratory` | Exploratory: relative FPR reduction, small-polyp cost, DACS gain by image difficulty (after `postprocess`) |
+| `python -m benchmark.gaps` | Exploratory: adaptation potential, selection gap and deployment gain |
+| `python -m benchmark.curves` | λ and training-length curves, small-polyp Dice (after `report`) |
+| `python -m benchmark.holdout` | PolypDB Hanoi evaluation |
+| `python -m benchmark.newpatients` | FAR new-patient evaluation |
 | `python -m benchmark.summary_figures` | Summary figures from the tables in git |
 | `python -m benchmark.qualitative` | Rule-chosen qualitative examples |
+| `python -m benchmark.manifest data\|deployed` | Data manifests; deployed models with hashes and per-image results |
 | `python -m benchmark.extra --pool <pool>` | Optional feature-based and second-round validators |
 
 ## Reproducing the results
 
-The commands for every run, including the phase-2 controls, the ablations, the holdout and the new-patient test, are recorded with their pre-registered settings in [benchmark_protocol.yaml](benchmark_protocol.yaml) (`amendment_v2`). The full GPU sequence:
+`benchmark/run_all.sh` holds the full GPU sequence, and [benchmark_protocol.yaml](benchmark_protocol.yaml) the settings it follows.
 
-```bash
-bash benchmark/run_scenario.sh clinicdb minent advent dann mmd bnm mcc meanteacher fda minent_mmd dacs
-```
-
-```bash
-bash benchmark/run_scenario.sh etis minent mmd dann fda minent_mmd dacs
-```
-
-```bash
-bash benchmark/run_scenario.sh colondb minent mmd dann fda minent_mmd dacs
-```
-
-```bash
-EVERY=400 bash benchmark/run_scenario.sh polypgen fda minent_mmd dacs
-```
-
-```bash
-LAMS=0.5 EVERY=400 bash benchmark/run_scenario.sh far fda minent_mmd dacs
-```
-
-**Without a GPU.** The checkpoints deployed by every trajectory, with their SHA-256, are in [results/manifests/deployed_models.csv](results/manifests/deployed_models.csv). Their per-image scores are in `results/per_image/`. This recomputes ClinicDB's paired DACS gain (+0.082) from tracked files only:
+**Without a GPU.** The checkpoints deployed by every trajectory, with their SHA-256, are in [results/manifests/deployed_models.csv](results/manifests/deployed_models.csv). Their per-image scores are in `results/per_image/`. This recomputes ClinicDB's paired DACS gain over SourceOnly (+0.019) from tracked files only:
 
 ```bash
 python -m benchmark.manifest verify

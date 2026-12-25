@@ -1,15 +1,15 @@
-"""Label-free checkpoint selection (H4) (benchmark_protocol.yaml: amendment_v2.selection_table).
+"""Label-free checkpoint selection (benchmark_protocol.yaml: validators).
 
 Usage:
   python -m benchmark.analyze --pools source_only --name v2_source_only
-  python -m benchmark.analyze --pools <the 13 original pools> --name v2_all
+  python -m benchmark.analyze --pools <the 13 main pools> --name v2_all
   python -m benchmark.analyze --pools <all 16 pools in report.POOLS> --name v2_full
   python -m benchmark.selection
 Reads <paths.BENCH>/analysis/{v2_source_only,v2_all,v2_full}.json and results/benchmark/<target>/
 candidates.csv; writes results/benchmark/selection.md.
 Part 1, the deployment rule: Source-Risk picks one checkpoint inside each trajectory; how far below the
 trajectory's best saved checkpoint it lands, per target and method, and where it fails.
-Part 2, selection across methods: one row per target and pool (SourceOnly only; the original protocol
+Part 2, selection across methods: one row per target and pool (SourceOnly only; the main
 pool of 13 methods; the complete pool with the later controls and ablations), with Oracle, the
 Source-Risk pick and its loss, and the best and worst other validators.
 """
@@ -21,7 +21,7 @@ from benchmark.report import RESULTS, UNITS
 
 TARGETS = ("clinicdb", "etis", "colondb", "polypgen", "far")
 NAMES = {"clinicdb": "ClinicDB", "etis": "ETIS", "colondb": "ColonDB", "polypgen": "PolypGen", "far": "FAR"}
-POOLS = {"v2_source_only": "SourceOnly only", "v2_all": "original protocol pool",
+POOLS = {"v2_source_only": "SourceOnly only", "v2_all": "main pool",
          "v2_full": "complete pool (+ later controls and ablations)"}
 LABELS = {**LABELS, "continue_source": "Source-only continuation", "dacs_nopaste": "DACS without paste",
           "dacs_noweight": "DACS without confidence weight"}
@@ -67,8 +67,8 @@ def row(scenario, label, report):
 
 def main():
     reports = {name: json.loads((OUT/f"{name}.json").read_text(encoding="utf-8")) for name in POOLS}
-    lines = ["# Label-free checkpoint selection (H4, amendment v2)", "",
-             "Positive-polyp Dice (v2 metrics), image means. H4 is a supporting analysis: it explains how the "
+    lines = ["# Label-free checkpoint selection", "",
+             "Positive-polyp Dice, image means. This is a supporting analysis: it explains how the "
              "deployed checkpoint is chosen without target labels and where that choice fails.", "",
              "## 1. The deployment rule: Source-Risk inside each trajectory", "",
              "Each trajectory is one method × base run × λ with its saved checkpoints (SourceOnly: the epochs of a "
@@ -84,12 +84,12 @@ def main():
                          f"{worst:.3f} | {fails}/{n} |")
     lines += ["", "## 2. Selection across methods (not used for deployment)", "",
               "Each pool holds every saved checkpoint of the listed methods on that target (all lambdas and base "
-              "runs). **Original protocol pool** = the 13 pools of the original protocol (SourceOnly, 11 methods, "
+              "runs). **Main pool** = 13 methods (SourceOnly, 11 methods, "
               "the continued-training control) restricted to those run on the target. **Complete pool** = the "
-              "original pool plus the later source-only continuation and DACS ablations (no paste; no confidence "
+              "main pool plus the source-only continuation and DACS ablations (no paste; no confidence "
               "weight on ClinicDB and FAR). Oracle = best candidate by target labels. Loss = Oracle Dice − picked "
               "Dice, 95% interval from the group bootstrap in analyze.py. Rank = Source-Risk's position among the "
-              "validators scored for every candidate (1 = smallest loss).The loss interval resamples the Dice groups: "
+              "validators scored for every candidate (1 = smallest loss). The loss interval resamples the Dice groups: "
               + "; ".join(f"{NAMES[t]}: {UNITS[t]}" for t in TARGETS) + ".", "",
               "| Target | Pool | Methods | Candidates | Validators scored | Oracle Dice | Source-Risk pick | Source-Risk loss [95% CI] | Source-Risk rank | Best other validator | Worst validator |",
               "|---|---|---:|---:|---|---|---|---|---:|---|---|"]

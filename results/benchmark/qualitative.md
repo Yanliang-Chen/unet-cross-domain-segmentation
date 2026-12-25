@@ -6,47 +6,47 @@ Rule-selected images (benchmark/qualitative.py docstring), chosen with the shown
 
 | Row | Image | GT fraction | Mean Dice SourceOnly / DACS (all picks) |
 |---|---|---:|---|
-| gain | 380.png | 1.65% | 0.29 / 0.81 |
-| typical | 513.png | 7.04% | 0.88 / 0.90 |
-| failure | 80.png | 1.17% | 0.54 / 0.24 |
-| small | 191.png | 1.15% | 0.58 / 0.79 |
+| gain | 79.png | 1.84% | 0.29 / 0.48 |
+| typical | 205.png | 2.74% | 0.00 / 0.00 |
+| failure | 155.png | 1.52% | 0.18 / 0.20 |
+| small | 374.png | 1.17% | 0.86 / 0.85 |
 
 ## ETIS
 
 | Row | Image | GT fraction | Mean Dice SourceOnly / DACS (all picks) |
 |---|---|---:|---|
-| gain | 139.png | 1.38% | 0.11 / 0.42 |
-| typical | 53.png | 0.75% | 0.04 / 0.00 |
-| failure | 129.png | 0.73% | 0.90 / 0.87 |
-| small | 73.png | 0.31% | 0.00 / 0.00 |
+| gain | 151.png | 1.01% | 0.00 / 0.76 |
+| typical | 184.png | 2.28% | 0.13 / 0.43 |
+| failure | 139.png | 1.38% | 0.94 / 0.85 |
+| small | 12.png | 0.88% | 0.40 / 0.42 |
 
 ## ColonDB
 
 | Row | Image | GT fraction | Mean Dice SourceOnly / DACS (all picks) |
 |---|---|---:|---|
-| gain | 181.png | 3.49% | 0.47 / 0.87 |
-| typical | 231.png | 2.38% | 0.84 / 0.79 |
-| failure | 115.png | 2.43% | 0.12 / 0.10 |
-| small | 269.png | 1.73% | 0.53 / 0.42 |
+| gain | 127.png | 11.79% | 0.01 / 0.91 |
+| typical | 359.png | 0.41% | 0.00 / 0.00 |
+| failure | 215.png | 3.29% | 0.90 / 0.46 |
+| small | 370.png | 0.79% | 0.76 / 0.78 |
 
 ## PolypGen
 
 | Row | Image | GT fraction | Mean Dice SourceOnly / DACS (all picks) |
 |---|---|---:|---|
-| gain | C3_EndoCV2021_00190.jpg | 3.50% | 0.39 / 0.85 |
-| typical | C3_EndoCV2021_00146.jpg | 11.04% | 0.01 / 0.37 |
-| failure | 590OLCV1_100H0006.jpg | 6.08% | 0.53 / 0.12 |
-| small | EndoCV2021_001212.jpg | 1.82% | 0.31 / 0.17 |
-| normal ok | seq14_neg_00119.jpg | 0.00% | – |
-| normal fp | seq14_neg_001.jpg | 0.00% | – |
+| gain | EndoCV2021_001149.jpg | 3.42% | 0.15 / 0.55 |
+| typical | EndoCV2021_001101.jpg | 14.88% | 0.98 / 0.98 |
+| failure | C3_EndoCV2021_00135.jpg | 3.82% | 0.37 / 0.40 |
+| small | EndoCV2021_001041.jpg | 1.11% | 0.63 / 0.74 |
+| normal ok | seq14_neg_00114.jpg | 0.00% | – |
+| normal fp | seq14_neg_00131.jpg | 0.00% | – |
 
 ## FAR
 
 | Row | Image | GT fraction | Mean Dice SourceOnly / DACS (all picks) |
 |---|---|---:|---|
-| gain | 1403-10-3011231011-7477.jpg | 10.26% | 0.43 / 0.94 |
-| typical | 1402-03-07103827-4739.jpg | 2.37% | 0.50 / 0.71 |
-| failure | 1403-12-121322544-7647.jpg | 0.95% | 0.45 / 0.30 |
-| small | 1401-08-151031124-3860.jpg | 1.50% | 0.31 / 0.24 |
-| normal ok | 1402-07-29933113-5330.jpg | 0.00% | – |
-| normal fp | 1402-09-051055473-5529.jpg | 0.00% | – |
+| gain | 1402-02-1713482113-4635.jpg | 2.07% | 0.37 / 0.70 |
+| typical | 1403-04-1014373628-6495.jpg | 1.60% | 0.79 / 0.89 |
+| failure | 1403-03-271619813-6449.jpg | 6.00% | 0.78 / 0.23 |
+| small | 1403-03-271373417-6440.jpg | 1.66% | 0.54 / 0.52 |
+| normal ok | 1402-09-051164910-5529.jpg | 0.00% | – |
+| normal fp | 1402-09-05115248-5529.jpg | 0.00% | – |

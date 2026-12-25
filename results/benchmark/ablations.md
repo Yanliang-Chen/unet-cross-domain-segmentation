@@ -1,6 +1,6 @@
-# Phase 2: DACS ablations (amendment v2)
+# DACS ablations
 
-λ = 0.5 only; checkpoint spacing as the existing DACS runs (ClinicDB, ETIS, ColonDB 200; PolypGen, FAR 400 steps). Without paste: teacher pseudo-label loss on jittered target images. Without confidence weight: weight 1 outside the pasted polyp. Paired differences DACS − variant, same base run; 95% intervals.
+λ = 0.5 only; a checkpoint every 400 steps. Without paste: teacher pseudo-label loss on jittered target images. Without confidence weight: weight 1 outside the pasted polyp. Paired differences DACS − variant, same base run; 95% intervals.
 
 ## ClinicDB
 
@@ -8,14 +8,14 @@ Levels are image means. Paired differences are averaged per group and bootstrapp
 
 | Model (λ 0.5) | Dice | Small-polyp Dice |
 |---|---:|---:|
-| DACS | 0.690 | 0.457 |
-| DACS without paste | 0.700 | 0.512 |
-| DACS without confidence weight | 0.690 | 0.458 |
+| DACS | 0.808 | 0.722 |
+| DACS without paste | 0.787 | 0.737 |
+| DACS without confidence weight | 0.806 | 0.729 |
 
 | Comparison | Dice | Small-polyp Dice |
 |---|---|---|
-| DACS − DACS without paste | -0.006 [-0.028, +0.017] | -0.075 [-0.149, -0.014] |
-| DACS − DACS without confidence weight | -0.001 [-0.006, +0.003] | -0.009 [-0.040, +0.012] |
+| DACS − DACS without paste | +0.030 [-0.001, +0.073] | -0.000 [-0.055, +0.074] |
+| DACS − DACS without confidence weight | +0.003 [-0.003, +0.010] | -0.010 [-0.057, +0.020] |
 
 ## ETIS
 
@@ -23,12 +23,12 @@ Levels are image means. Paired differences are averaged per group and bootstrapp
 
 | Model (λ 0.5) | Dice | Small-polyp Dice |
 |---|---:|---:|
-| DACS | 0.414 | 0.271 |
-| DACS without paste | 0.431 | 0.298 |
+| DACS | 0.644 | 0.555 |
+| DACS without paste | 0.616 | 0.541 |
 
 | Comparison | Dice | Small-polyp Dice |
 |---|---|---|
-| DACS − DACS without paste | -0.017 [-0.044, +0.008] | -0.027 [-0.069, +0.009] |
+| DACS − DACS without paste | +0.028 [-0.001, +0.060] | +0.014 [-0.012, +0.045] |
 
 ## ColonDB
 
@@ -36,12 +36,12 @@ Levels are image means. Paired differences are averaged per group and bootstrapp
 
 | Model (λ 0.5) | Dice | Small-polyp Dice |
 |---|---:|---:|
-| DACS | 0.624 | 0.386 |
-| DACS without paste | 0.580 | 0.377 |
+| DACS | 0.737 | 0.593 |
+| DACS without paste | 0.681 | 0.593 |
 
 | Comparison | Dice | Small-polyp Dice |
 |---|---|---|
-| DACS − DACS without paste | +0.044 [+0.016, +0.072] | +0.010 [-0.024, +0.045] |
+| DACS − DACS without paste | +0.056 [+0.034, +0.080] | -0.000 [-0.037, +0.041] |
 
 ## PolypGen
 
@@ -49,12 +49,12 @@ Levels are image means. Paired differences are averaged per group and bootstrapp
 
 | Model (λ 0.5) | Dice | Small-polyp Dice | Normal FPR |
 |---|---:|---:|---:|
-| DACS | 0.618 | 0.353 | 25.5% |
-| DACS without paste | 0.624 | 0.366 | 16.1% |
+| DACS | 0.741 | 0.561 | 16.1% |
+| DACS without paste | 0.744 | 0.582 | 9.2% |
 
 | Comparison | Dice | Small-polyp Dice | Normal FPR (points) |
 |---|---|---|---|
-| DACS − DACS without paste | -0.008 [-0.018, +0.001] | -0.011 [-0.035, +0.012] | +9.0 [+0.7, +20.9] |
+| DACS − DACS without paste | -0.003 [-0.012, +0.004] | -0.019 [-0.041, -0.001] | +6.2 [+4.2, +8.5] |
 
 ## FAR
 
@@ -62,11 +62,11 @@ Levels are image means. Paired differences are averaged per group and bootstrapp
 
 | Model (λ 0.5) | Dice | Small-polyp Dice | Normal FPR |
 |---|---:|---:|---:|
-| DACS | 0.565 | 0.356 | 45.0% |
-| DACS without paste | 0.570 | 0.365 | 36.3% |
-| DACS without confidence weight | 0.570 | 0.363 | 44.7% |
+| DACS | 0.699 | 0.564 | 46.7% |
+| DACS without paste | 0.708 | 0.594 | 37.0% |
+| DACS without confidence weight | 0.697 | 0.561 | 49.7% |
 
 | Comparison | Dice | Small-polyp Dice | Normal FPR (points) |
 |---|---|---|---|
-| DACS − DACS without paste | -0.006 [-0.021, +0.010] | -0.008 [-0.033, +0.018] | +8.1 [+2.7, +13.4] |
-| DACS − DACS without confidence weight | -0.006 [-0.012, -0.000] | -0.008 [-0.019, -0.000] | +0.2 [-1.0, +1.3] |
+| DACS − DACS without paste | -0.008 [-0.026, +0.006] | -0.025 [-0.057, +0.008] | +9.4 [+3.2, +16.0] |
+| DACS − DACS without confidence weight | +0.001 [-0.007, +0.008] | +0.004 [-0.010, +0.018] | -2.9 [-5.9, +0.2] |

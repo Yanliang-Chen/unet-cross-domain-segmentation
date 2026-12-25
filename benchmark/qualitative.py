@@ -11,7 +11,7 @@ rule from those same models, not by eye (ties: first in dataset order):
   small      small polyp (GT < 2%) at the median DACS Dice among small polyps
   normal ok  (PolypGen, FAR) normal image flagged by the control, clean under DACS and SourceOnly
   normal fp  (PolypGen, FAR) normal image flagged by DACS, clean under SourceOnly
-The mean per-image Dice over all deployed picks (6 base runs x lambdas) is listed for context.
+The mean per-image Dice over all deployed picks (6 base runs, lambda 0.5) is listed for context.
 Writes results/benchmark/figures/qualitative_<scenario>.png and the chosen ids to
 results/benchmark/qualitative.md.
 """
@@ -24,7 +24,7 @@ matplotlib.use("Agg")
 from matplotlib import pyplot as plt
 from torch.nn import functional as F
 
-from benchmark.curves import FIGURES, LABELS, NAMES, TARGETS, load, pick
+from benchmark.curves import FIGURES, LABELS, MAIN_LAMS, NAMES, TARGETS, load, pick
 from benchmark.data import build_cache
 from benchmark.postprocess import OUT as CACHE, POOLS
 from benchmark.report import RESULTS
@@ -37,9 +37,9 @@ FILL, CONTOUR = "#2a78d6", "#ffffff"
 
 
 def per_image(scenario, trajectories, algorithm):
-    """Mean over all deployed picks of per-image Dice and any-foreground flag."""
+    """Mean over the main-lambda deployed picks of per-image Dice and any-foreground flag."""
     caches = [np.load(CACHE/scenario/f"{pick(v)['id']}.npz")
-              for k, v in trajectories.items() if k[0] == algorithm]
+              for k, v in trajectories.items() if k[0] == algorithm and k[2] in MAIN_LAMS]
     return np.mean([c["dice"] for c in caches], 0), np.mean([c["any"] for c in caches], 0)
 
 

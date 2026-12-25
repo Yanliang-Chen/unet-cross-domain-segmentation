@@ -1,17 +1,16 @@
 # Paired gains on colondb: Source-Risk pick per trajectory
 
-Pick Dice and Normal FPR are image means. Gain = per-group Dice difference to the same base run's pick, averaged over lambdas; 95% interval from 2000 joint bootstrap draws over base runs and groups. Groups: 380 single images (no video ids, so adjacent frames count as independent and intervals may be too narrow).
+Pick Dice and Normal FPR are image means. Gain = per-group Dice difference to the same base run's pick, lambda 0.5; 95% interval from 2000 joint bootstrap draws over base runs and groups. Groups: 380 single images (no video ids, so adjacent frames count as independent and intervals may be too narrow).
 
 | Algorithm | Trajectories | Pick Dice | Normal FPR | vs control [95% CI] | Wins | vs SourceOnly [95% CI] | Wins |
 |---|---:|---:|---:|---|---:|---|---:|
-| dacs | 18 | 0.609 | – | +0.174 [+0.130, +0.223] | 18/18 | +0.165 [+0.135, +0.197] | 18/18 |
-| dacs_nopaste | 6 | 0.580 | – | +0.145 [+0.091, +0.201] | 6/6 | +0.136 [+0.092, +0.180] | 6/6 |
-| minent_mmd | 18 | 0.568 | – | +0.133 [+0.079, +0.192] | 18/18 | +0.124 [+0.086, +0.168] | 18/18 |
-| mmd | 18 | 0.541 | – | +0.106 [+0.062, +0.158] | 18/18 | +0.097 [+0.058, +0.141] | 18/18 |
-| minent | 18 | 0.534 | – | +0.098 [+0.038, +0.166] | 18/18 | +0.089 [+0.049, +0.130] | 17/18 |
-| continue_source | 6 | 0.514 | – | +0.079 [+0.023, +0.134] | 5/6 | +0.070 [+0.033, +0.108] | 6/6 |
-| fda | 18 | 0.508 | – | +0.073 [+0.021, +0.131] | 15/18 | +0.064 [+0.029, +0.101] | 17/18 |
-| dann | 18 | 0.498 | – | +0.062 [+0.029, +0.102] | 17/18 | +0.053 [+0.001, +0.101] | 16/18 |
-| adabn | 6 | 0.458 | – | +0.023 [-0.013, +0.063] | 4/6 | +0.014 [-0.031, +0.058] | 4/6 |
-| source_only | 6 | 0.444 | – | +0.009 [-0.044, +0.068] | 3/6 | +0.000 [+0.000, +0.000] | 0/6 |
-| continue | 6 | 0.435 | – | +0.000 [+0.000, +0.000] | 0/6 | -0.009 [-0.068, +0.040] | 3/6 |
+| dacs | 6 | 0.737 | – | +0.052 [+0.034, +0.071] | 6/6 | +0.077 [+0.053, +0.101] | 6/6 |
+| adabn | 6 | 0.704 | – | +0.019 [-0.001, +0.040] | 6/6 | +0.045 [+0.021, +0.069] | 6/6 |
+| continue | 6 | 0.685 | – | +0.000 [+0.000, +0.000] | 0/6 | +0.026 [+0.009, +0.044] | 5/6 |
+| dacs_nopaste | 6 | 0.681 | – | -0.004 [-0.020, +0.011] | 2/6 | +0.021 [+0.007, +0.037] | 6/6 |
+| mmd | 6 | 0.674 | – | -0.011 [-0.027, +0.006] | 2/6 | +0.014 [-0.004, +0.035] | 5/6 |
+| minent_mmd | 6 | 0.665 | – | -0.020 [-0.039, -0.001] | 1/6 | +0.006 [-0.010, +0.025] | 5/6 |
+| source_only | 6 | 0.659 | – | -0.026 [-0.043, -0.008] | 1/6 | +0.000 [+0.000, +0.000] | 0/6 |
+| minent | 6 | 0.655 | – | -0.030 [-0.052, -0.012] | 1/6 | -0.004 [-0.020, +0.009] | 3/6 |
+| continue_source | 6 | 0.654 | – | -0.031 [-0.054, -0.011] | 1/6 | -0.005 [-0.020, +0.009] | 2/6 |
+| fda | 6 | 0.616 | – | -0.069 [-0.096, -0.046] | 0/6 | -0.043 [-0.064, -0.022] | 0/6 |

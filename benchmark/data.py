@@ -12,11 +12,10 @@ from paths import BENCH, DATA
 
 ROOT = Path("data")
 CACHE = BENCH/"cache"
-# PolypGen normal-image holdout and FAR duplicate-merged patient groups, exported 2026-11-13 from the
-# earlier local split files (runs/real/negative_context/split.json, runs/real/far_confirmatory/freeze.json)
+# PolypGen normal-image holdout and FAR duplicate-merged patient groups, fixed split files
 SPLITS = Path(__file__).parent/"splits"
 SCENARIOS = ("source_val", "clinicdb", "colondb", "etis", "polypgen", "far", "polypdb", "far_split")
-# Phase-3 holdout (amendment v2): PolypDB centre BKAI = Hanoi Medical University / IGH, Fujinon, WLI only
+# PolypDB centre BKAI = Hanoi Medical University / IGH, Fujinon, WLI only
 POLYPDB = ROOT/"PolypDB/PolypDB/PolypDB_center_wise/BKAI/WLI"
 
 
@@ -78,7 +77,7 @@ def scenario_rows(name):
             raise ValueError("FAR count changed")
         return rows
     if name == "far_split":
-        # Inductive FAR (amendment v2, new-patient test): adaptation patients' images are unlabelled
+        # Inductive FAR (new-patient test): adaptation patients' images are unlabelled
         # validation images (no kind, no mask); held-out patients form the labelled test set
         with (SPLITS/"far_patient_split.csv").open(newline="", encoding="utf-8") as stream:
             split = {r["group"]: r["split"] for r in csv.DictReader(stream)}

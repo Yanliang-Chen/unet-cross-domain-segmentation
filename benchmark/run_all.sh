@@ -3,13 +3,13 @@
 # Safe to restart: finished runs, checkpoints and scores are kept. Usage: bash benchmark/run_all.sh
 set -e
 PY=.venv/Scripts/python.exe
-CORE="fda minent_mmd dacs"
+CORE="fda minent_mmd dacs minent mmd"
 mkdir -p runs/benchmark32
 $PY -m scripts.run_matrix
 $PY -m benchmark.score register-source
 $PY -m benchmark.score run --pool source_only --scenarios source_val
 $PY -m benchmark.uda train --algorithm continue_source --scenario all --lams 0
-bash benchmark/run_scenario.sh clinicdb $CORE minent advent dann mmd bnm mcc meanteacher
+bash benchmark/run_scenario.sh clinicdb $CORE advent dann bnm mcc meanteacher
 for s in etis colondb polypgen far; do bash benchmark/run_scenario.sh $s $CORE; done
 for s in clinicdb etis colondb polypgen far far_split polypdb; do
   $PY -m benchmark.uda train --algorithm dacs_nopaste --scenario $s --lams 0.5

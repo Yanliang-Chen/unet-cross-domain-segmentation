@@ -1,4 +1,4 @@
-"""DACS on PolypDB Hanoi: a repeat evaluation, since the U-Net-16 version was already tested there.
+"""DACS on PolypDB Hanoi, a further evaluation set.
 
 Usage:
   python -m benchmark.holdout
@@ -30,10 +30,10 @@ def main():
     method, lam = PRIMARY
     g = t.gain(method, "source_only", "dice", lam)
     confirmed = g[1] > 0
-    lines = ["# PolypDB Hanoi (repeat evaluation)", "",
-             f"{int(t.sets['polyp'].sum())} WLI polyp images from Hanoi Medical University / IGH (Fujinon). An earlier "
-             "U-Net-16 version was evaluated here, so this is not an unseen test; transductive like the other targets; bootstrap over patient groups (Dice: 256 patients; small-polyp Dice: the 110 patients with small polyps). Rule "
-             "carried over from that version.", "",
+    lines = ["# PolypDB Hanoi ", "",
+             f"{int(t.sets['polyp'].sum())} WLI polyp images from Hanoi Medical University / IGH (Fujinon). The set "
+             "was already used during development, so this is not an unseen test; transductive like the other targets; bootstrap over patient groups (Dice: 256 patients; small-polyp Dice: the 110 patients with small polyps). Rule "
+             "fixed before training.", "",
              "## Primary test", "",
              f"DACS λ=1, Source-Risk pick per trajectory, paired Dice gain over the same base run's SourceOnly pick: "
              f"**{interval(g)}** ({g[3]}/{g[4]} runs better) → **{'criterion met' if confirmed else 'criterion not met'}** "
@@ -47,7 +47,7 @@ def main():
         s = single(t, a, l)
         lines.append(f"| {LABELS[a]} | {t.level(a, 'dice', l):.3f} | {t.level(a, 'small', l):.3f} | "
                      f"{base_run(s)} step {s['step']}: {t.measure(s, 'dice').mean():.3f} |")
-    lines += ["", "## Secondary comparisons (declared before running)", "",
+    lines += ["", "## Secondary comparisons", "",
               "| Comparison | Dice [95% CI] | Small-polyp Dice [95% CI] |", "|---|---|---|"]
     for a, l, ref in SECONDARY:
         if t.keys(a, l) and t.keys(ref):

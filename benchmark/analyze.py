@@ -29,7 +29,7 @@ BUDGETS, BUDGET_REPEATS, BUDGET_SEED = (0.01, 0.02, 0.03, 0.04, 0.05), 10, 20261
 
 
 def image_sets(meta, test):
-    """Amendment v2: Dice only on polyp-set images with a non-empty mask; empty masks apart."""
+    """Dice only on polyp-set images with a non-empty mask; empty masks apart."""
     kind, area = meta["kind"], meta["gt_fraction"]
     polyp = test & (kind == "polyp") & (area > 0)
     return {"polyp": polyp, "small": polyp & (area < SMALL),

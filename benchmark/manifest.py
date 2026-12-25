@@ -1,4 +1,4 @@
-"""Reproducibility records kept in git (amendment v2, phase 4).
+"""Reproducibility records kept in git.
 
 Usage:
   python -m benchmark.manifest data        # results/manifests/<scenario>.csv, archives.csv, environment.txt
@@ -92,7 +92,7 @@ def deployed():
         w.writerows(rows)
 
 
-def verify(target="clinicdb", algorithm="dacs", reference="source_only"):
+def verify(target="clinicdb", algorithm="dacs", reference="source_only", lam=0.5):
     """Point estimate of the paired Dice gain from git-tracked files only (no runs/, no GPU)."""
     meta = {}
     with (OUT/f"{target}.csv").open(encoding="utf-8") as stream:
@@ -113,11 +113,11 @@ def verify(target="clinicdb", algorithm="dacs", reference="source_only"):
     labels, inverse = np.unique(groups, return_inverse=True) if all(groups) else (np.arange(len(index)), np.arange(len(index)))
     per_run = {}
     for m in models.values():
-        if m["algorithm"] == algorithm:
+        if m["algorithm"] == algorithm and float(m["lam"]) == lam:
             diff = np.array([dice[m["id"]][i] - dice[reference_by_run[m["base_run"]]][i] for i in index])
             per_run.setdefault(m["base_run"], []).append(np.bincount(inverse, diff, len(labels)) / np.bincount(inverse))
     gain = float(np.mean([np.mean(v, 0) for v in per_run.values()]))
-    print(f"{target}: {algorithm} - {reference} paired Dice gain from tracked files = {gain:+.3f}")
+    print(f"{target}: {algorithm} (lambda {lam:g}) - {reference} paired Dice gain from tracked files = {gain:+.3f}")
 
 
 def main():

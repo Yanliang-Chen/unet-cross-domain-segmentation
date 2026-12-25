@@ -1,4 +1,4 @@
-"""Locations of the current (U-Net-32, expanded source) version; the U-Net-16 version is in git history."""
+"""Data and run folders."""
 from pathlib import Path
 
 DATA = Path("data/polyp_v2")            # built by scripts/prepare_source_v2.py

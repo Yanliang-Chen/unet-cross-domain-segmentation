@@ -36,10 +36,10 @@ ALGORITHMS = ("minent", "advent", "dann", "mmd", "bnm", "mcc", "meanteacher", "f
 METHODS = ("minent_mmd", "dacs")
 # Matched control: same warm start, steps, batches and joint source+target forward pass
 # (target images still reach BatchNorm), but no target loss term. Run with --lams 0.
-# continue_source (amendment v2, phase 2): the same source batches without the target forward,
+# continue_source: the same source batches without the target forward,
 # so target images never reach the network; trained once per run and scored on every target.
 CONTROLS = ("continue", "continue_source")
-# DACS ablations (amendment v2, phase 2): no cross-domain paste (pseudo-label self-training on
+# DACS ablations: no cross-domain paste (pseudo-label self-training on
 # jittered target images), or no confidence weight (weight 1 outside the paste).
 ABLATIONS = ("dacs_nopaste", "dacs_noweight")
 # loss = source + lam * WEIGHT * term; FDA uses lam to set its band size beta instead

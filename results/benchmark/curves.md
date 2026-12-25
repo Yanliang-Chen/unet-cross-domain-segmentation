@@ -1,72 +1,63 @@
 # Lambda, training length and small polyps
 
-From results/benchmark/<target>/candidates.csv (benchmark/curves.py). Figures: `figures/step_curves.png`, `figures/step_fpr.png`, `figures/lambda.png`.
+From results/benchmark/<target>/candidates.csv (benchmark/curves.py). Figures: `figures/step_curves.png`, `figures/step_fpr.png`.
 
-## 1. Lambda sensitivity (deployed Source-Risk pick, mean over 6 base runs)
+## 1. DACS strength (deployed Source-Risk pick, mean over 6 base runs)
 
-Cells: Dice at λ 0.1 / 0.5 / 1; PolypGen also normal-image FPR. FAR has λ=0.5 only.
+| Target | Dice λ 0.5 | Dice λ 1 | Normal FPR λ 0.5 | Normal FPR λ 1 |
+|---|---:|---:|---:|---:|
+| ClinicDB | 0.808 | 0.807 | – | – |
+| ETIS | 0.644 | 0.678 | – | – |
+| ColonDB | 0.737 | 0.752 | – | – |
+| PolypGen | 0.741 | 0.743 | 16.1% | 18.7% |
+| FAR | 0.699 | 0.704 | 46.7% | 44.9% |
 
-| Target | Method | Dice λ 0.1 | λ 0.5 | λ 1 | Normal FPR λ 0.1 | λ 0.5 | λ 1 |
-|---|---|---:|---:|---:|---:|---:|---:|
-| ClinicDB | DACS | 0.669 | 0.690 | 0.699 | – | – | – |
-| ClinicDB | MinEnt+MMD | 0.666 | 0.674 | 0.671 | – | – | – |
-| ClinicDB | FDA | 0.663 | 0.637 | 0.650 | – | – | – |
-| ETIS | DACS | 0.374 | 0.414 | 0.422 | – | – | – |
-| ETIS | MinEnt+MMD | 0.402 | 0.410 | 0.424 | – | – | – |
-| ETIS | FDA | 0.431 | 0.434 | 0.425 | – | – | – |
-| ColonDB | DACS | 0.545 | 0.624 | 0.658 | – | – | – |
-| ColonDB | MinEnt+MMD | 0.550 | 0.579 | 0.575 | – | – | – |
-| ColonDB | FDA | 0.538 | 0.502 | 0.485 | – | – | – |
-| PolypGen | DACS | 0.610 | 0.618 | 0.625 | 60.2% | 25.5% | 24.7% |
-| PolypGen | MinEnt+MMD | 0.617 | 0.614 | 0.614 | 52.1% | 34.0% | 32.9% |
-| PolypGen | FDA | 0.638 | 0.628 | 0.622 | 35.3% | 36.4% | 39.7% |
+## 2. Training length (λ=0.5)
 
-## 2. Training length (all λ; FAR λ=0.5)
-
-Per trajectory: start = warm start (SourceOnly epoch 30); last = step 2000; pick = Source-Risk pick; best = best saved checkpoint by target Dice (needs labels); regret = best − pick. Means over trajectories.
+Per trajectory: start = warm start (SourceOnly pick); last = step 2000; pick = Source-Risk pick; best = best saved checkpoint by target Dice (needs labels); regret = best − pick. Means over trajectories.
 
 | Target | Method | Start | Last | Pick | Best | Regret | Mean pick step | Pick = last |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| ClinicDB | DACS | 0.617 | 0.682 | 0.686 | 0.698 | 0.012 | 1211 | 2/18 |
-| ClinicDB | MinEnt+MMD | 0.617 | 0.621 | 0.670 | 0.684 | 0.014 | 478 | 0/18 |
-| ClinicDB | FDA | 0.617 | 0.642 | 0.650 | 0.670 | 0.020 | 1533 | 0/18 |
-| ClinicDB | Control | 0.617 | 0.609 | 0.637 | 0.651 | 0.013 | 967 | 0/6 |
-| ETIS | DACS | 0.351 | 0.397 | 0.403 | 0.426 | 0.022 | 1289 | 4/18 |
-| ETIS | MinEnt+MMD | 0.351 | 0.380 | 0.412 | 0.432 | 0.020 | 722 | 1/18 |
-| ETIS | FDA | 0.351 | 0.408 | 0.430 | 0.446 | 0.016 | 1400 | 0/18 |
-| ETIS | Control | 0.351 | 0.308 | 0.338 | 0.379 | 0.041 | 1533 | 1/6 |
-| ColonDB | DACS | 0.443 | 0.626 | 0.609 | 0.635 | 0.025 | 1333 | 5/18 |
-| ColonDB | MinEnt+MMD | 0.443 | 0.496 | 0.568 | 0.584 | 0.016 | 567 | 0/18 |
-| ColonDB | FDA | 0.443 | 0.512 | 0.508 | 0.540 | 0.032 | 1544 | 3/18 |
-| ColonDB | Control | 0.443 | 0.410 | 0.435 | 0.504 | 0.069 | 1400 | 0/6 |
-| PolypGen | DACS | 0.573 | 0.618 | 0.617 | 0.627 | 0.009 | 1378 | 1/18 |
-| PolypGen | MinEnt+MMD | 0.573 | 0.572 | 0.615 | 0.620 | 0.005 | 756 | 0/18 |
-| PolypGen | FDA | 0.573 | 0.615 | 0.629 | 0.633 | 0.004 | 1400 | 3/18 |
-| PolypGen | Control | 0.573 | 0.595 | 0.615 | 0.620 | 0.005 | 1333 | 0/6 |
-| FAR | DACS | 0.492 | 0.563 | 0.565 | 0.574 | 0.009 | 1600 | 1/6 |
-| FAR | MinEnt+MMD | 0.492 | 0.505 | 0.542 | 0.553 | 0.011 | 733 | 0/6 |
-| FAR | FDA | 0.492 | 0.551 | 0.563 | 0.568 | 0.005 | 1400 | 1/6 |
-| FAR | Control | 0.492 | 0.447 | 0.492 | 0.513 | 0.021 | 1267 | 1/6 |
+| ClinicDB | DACS | 0.797 | 0.796 | 0.808 | 0.816 | 0.008 | 1267 | 1/6 |
+| ClinicDB | MinEnt+MMD | 0.797 | 0.749 | 0.785 | 0.790 | 0.005 | 733 | 0/6 |
+| ClinicDB | FDA | 0.797 | 0.775 | 0.784 | 0.792 | 0.007 | 1267 | 1/6 |
+| ClinicDB | Control | 0.797 | 0.795 | 0.794 | 0.804 | 0.010 | 1000 | 1/6 |
+| ETIS | DACS | 0.577 | 0.662 | 0.644 | 0.666 | 0.021 | 1333 | 2/6 |
+| ETIS | MinEnt+MMD | 0.577 | 0.577 | 0.603 | 0.625 | 0.022 | 533 | 0/6 |
+| ETIS | FDA | 0.577 | 0.608 | 0.607 | 0.624 | 0.017 | 1400 | 2/6 |
+| ETIS | Control | 0.577 | 0.587 | 0.606 | 0.617 | 0.011 | 1067 | 1/6 |
+| ColonDB | DACS | 0.659 | 0.735 | 0.737 | 0.747 | 0.011 | 1333 | 1/6 |
+| ColonDB | MinEnt+MMD | 0.659 | 0.633 | 0.665 | 0.674 | 0.009 | 533 | 0/6 |
+| ColonDB | FDA | 0.659 | 0.617 | 0.616 | 0.643 | 0.027 | 1200 | 1/6 |
+| ColonDB | Control | 0.659 | 0.677 | 0.685 | 0.688 | 0.003 | 1600 | 3/6 |
+| PolypGen | DACS | 0.739 | 0.734 | 0.741 | 0.744 | 0.002 | 1333 | 2/6 |
+| PolypGen | MinEnt+MMD | 0.739 | 0.708 | 0.737 | 0.737 | 0.000 | 400 | 0/6 |
+| PolypGen | FDA | 0.739 | 0.727 | 0.733 | 0.736 | 0.004 | 1000 | 0/6 |
+| PolypGen | Control | 0.739 | 0.734 | 0.736 | 0.742 | 0.006 | 1333 | 1/6 |
+| FAR | DACS | 0.685 | 0.695 | 0.699 | 0.707 | 0.008 | 1667 | 2/6 |
+| FAR | MinEnt+MMD | 0.685 | 0.672 | 0.697 | 0.700 | 0.003 | 600 | 0/6 |
+| FAR | FDA | 0.685 | 0.669 | 0.674 | 0.680 | 0.006 | 1400 | 2/6 |
+| FAR | Control | 0.685 | 0.687 | 0.691 | 0.700 | 0.009 | 1667 | 4/6 |
 
-## 3. Small-polyp Dice (GT below 2% of the image; deployed picks, all λ)
+## 3. Small-polyp Dice (GT below 2% of the image; deployed picks, λ=0.5)
 
 Cells: small-polyp Dice (all-polyp Dice). Gain columns: mean over trajectories of the difference to the same base run's SourceOnly pick, with wins.
 
 | Method | ClinicDB (n=36) | ETIS (n=100) | ColonDB (n=97) | PolypGen (n=293) | FAR (n=123) |
 |---|---:|---:|---:|---:|---:|
-| SourceOnly | 0.449 (0.610) | 0.222 (0.366) | 0.258 (0.444) | 0.310 (0.582) | 0.292 (0.510) |
-| Control | 0.393 (0.637) | 0.159 (0.338) | 0.239 (0.435) | 0.343 (0.615) | 0.256 (0.492) |
-| AdaBN | 0.270 (0.606) | 0.171 (0.334) | 0.227 (0.458) | 0.196 (0.504) | 0.190 (0.426) |
-| DACS | 0.458 (0.686) | 0.258 (0.403) | 0.373 (0.609) | 0.351 (0.617) | 0.356 (0.565) |
-| MinEnt+MMD | 0.453 (0.670) | 0.259 (0.412) | 0.341 (0.568) | 0.345 (0.615) | 0.323 (0.542) |
-| FDA | 0.470 (0.650) | 0.299 (0.430) | 0.345 (0.508) | 0.346 (0.629) | 0.337 (0.563) |
-| MinEnt | 0.478 (0.664) | 0.237 (0.393) | 0.345 (0.534) | – | – |
-| MMD | 0.412 (0.658) | 0.220 (0.388) | 0.299 (0.541) | – | – |
-| DANN | 0.416 (0.649) | 0.187 (0.362) | 0.294 (0.498) | – | – |
+| SourceOnly | 0.705 (0.797) | 0.502 (0.577) | 0.580 (0.659) | 0.568 (0.739) | 0.540 (0.685) |
+| Control | 0.712 (0.794) | 0.530 (0.606) | 0.567 (0.685) | 0.567 (0.736) | 0.560 (0.691) |
+| AdaBN | 0.720 (0.808) | 0.447 (0.575) | 0.579 (0.704) | 0.423 (0.672) | 0.337 (0.546) |
+| DACS | 0.722 (0.808) | 0.555 (0.644) | 0.593 (0.737) | 0.561 (0.741) | 0.564 (0.699) |
+| MinEnt+MMD | 0.705 (0.785) | 0.536 (0.603) | 0.556 (0.665) | 0.573 (0.737) | 0.596 (0.697) |
+| FDA | 0.737 (0.784) | 0.521 (0.607) | 0.502 (0.616) | 0.559 (0.733) | 0.529 (0.674) |
+| MinEnt | 0.704 (0.792) | 0.531 (0.598) | 0.574 (0.655) | 0.570 (0.737) | 0.582 (0.699) |
+| MMD | 0.697 (0.778) | 0.523 (0.607) | 0.572 (0.674) | 0.567 (0.735) | 0.558 (0.684) |
+| DANN | 0.706 (0.785) | – | – | – | – |
 
 | Method | ClinicDB | ETIS | ColonDB | PolypGen | FAR |
 |---|---|---|---|---|---|
-| DACS gain vs SourceOnly | +0.009 (9/18; all +0.076) | +0.036 (14/18; all +0.038) | +0.116 (16/18; all +0.165) | +0.041 (16/18; all +0.035) | +0.063 (6/6; all +0.055) |
-| MinEnt+MMD gain vs SourceOnly | +0.005 (7/18; all +0.060) | +0.037 (13/18; all +0.046) | +0.083 (16/18; all +0.124) | +0.034 (14/18; all +0.033) | +0.031 (5/6; all +0.033) |
-| FDA gain vs SourceOnly | +0.021 (11/18; all +0.040) | +0.077 (18/18; all +0.064) | +0.087 (18/18; all +0.064) | +0.036 (17/18; all +0.047) | +0.045 (6/6; all +0.053) |
-| Control gain vs SourceOnly | -0.055 (2/6; all +0.027) | -0.063 (1/6; all -0.028) | -0.019 (3/6; all -0.009) | +0.033 (5/6; all +0.032) | -0.036 (2/6; all -0.017) |
+| DACS gain vs SourceOnly | +0.017 (4/6; all +0.011) | +0.053 (6/6; all +0.067) | +0.013 (4/6; all +0.077) | -0.006 (1/6; all +0.002) | +0.024 (5/6; all +0.013) |
+| MinEnt+MMD gain vs SourceOnly | -0.001 (4/6; all -0.012) | +0.034 (6/6; all +0.026) | -0.024 (1/6; all +0.006) | +0.006 (4/6; all -0.003) | +0.055 (6/6; all +0.012) |
+| FDA gain vs SourceOnly | +0.032 (5/6; all -0.012) | +0.019 (5/6; all +0.030) | -0.078 (0/6; all -0.043) | -0.009 (1/6; all -0.007) | -0.012 (2/6; all -0.012) |
+| Control gain vs SourceOnly | +0.007 (5/6; all -0.003) | +0.028 (5/6; all +0.028) | -0.013 (1/6; all +0.026) | -0.001 (3/6; all -0.003) | +0.020 (4/6; all +0.005) |

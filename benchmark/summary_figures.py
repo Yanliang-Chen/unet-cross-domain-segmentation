@@ -8,7 +8,7 @@ dice_fpr.png   deployed Dice against normal-image FPR on PolypGen and FAR: one s
                trajectory (Source-Risk pick), one large marker per method mean, from candidates.csv
 controls.png   what the control adds: target images in BatchNorm, and more source training (controls.md)
 ablation.png   DACS minus DACS without the cross-domain paste, lambda 0.5 (ablations.md)
-holdout.png    the frozen-rule holdout on PolypDB Hanoi (holdout_polypdb.md)
+holdout.png    the evaluation on PolypDB Hanoi (holdout_polypdb.md)
 new_patients.png  the FAR new-patient test: paired Dice and normal-FPR differences with the pre-set
                criteria (new_patients_far.md)
 """
@@ -19,7 +19,7 @@ matplotlib.use("Agg")
 from matplotlib import pyplot as plt
 
 from benchmark.curves import COLORS, FIGURES, GRID, INK, LABELS, MAIN, MUTED, NAMES, TARGETS, load, pick, style
-from benchmark.report import RESULTS
+from benchmark.report import MAIN_LAMS, RESULTS
 
 INTERVAL = re.compile(r"([+-]\d+\.\d+) \[([+-]\d+\.\d+), ([+-]\d+\.\d+)\]")
 SOURCE = "#3d3c39"
@@ -104,19 +104,13 @@ def dice_fpr_figure(path):
     for ax, s in zip(axes, NORMALS):
         trajectories, _ = load(s)
         for a in ("source_only", "continue_source", "continue", *MAIN):
-            picks = [pick(v) for k, v in trajectories.items() if k[0] == a]
+            picks = [pick(v) for k, v in trajectories.items() if k[0] == a and float(k[2]) in MAIN_LAMS]
             fpr, dice = 100*np.array([p["fpr_any"] for p in picks]), np.array([p["dice"] for p in picks])
             color = COLORS.get(a, SOURCE)
             marker = {"source_only": "s", "continue_source": "D"}.get(a, "o")
             ax.scatter(fpr, dice, s=14, color=color, alpha=0.35, linewidth=0, marker=marker)
             ax.scatter(fpr.mean(), dice.mean(), s=80, color=color, edgecolor="white", linewidth=1.5, zorder=3,
                        marker=marker, label=LABELS[a])
-            # labels that would collide with a neighbour are moved
-            moved = {"dacs": ((-7, -12), "right"),
-                     "continue_source": ((6, -13), "left") if s == "polypgen" else ((-8, 4), "right")}
-            offset, align = moved.get(a, ((6, 5), "left"))
-            ax.annotate(LABELS[a], (fpr.mean(), dice.mean()), xytext=offset, textcoords="offset points",
-                        fontsize=7.5, color=INK, ha=align)
         style(ax, f"{NAMES[s]}: deployed Dice vs normal-image FPR")
         ax.grid(axis="x", color=GRID, linewidth=0.8)
         ax.set_xlabel("normal images with any predicted pixel (%)", color=MUTED, fontsize=8)
@@ -173,7 +167,7 @@ def ablation_figure(path):
 def holdout_figure(path):
     lines = (RESULTS/"holdout_polypdb.md").read_text(encoding="utf-8").splitlines()
     primary = next(tuple(map(float, INTERVAL.search(l).groups())) for l in lines if l.startswith("DACS λ=1, Source-Risk"))
-    rows = [("DACS λ=1 − SourceOnly (primary, frozen)", primary, COLORS["dacs"])]
+    rows = [("DACS λ=1 − SourceOnly (primary)", primary, COLORS["dacs"])]
     for l in lines:
         if l.startswith("| ") and " − " in l and INTERVAL.search(l) and not l.startswith("| Primary"):
             label = l.strip("|").split("|")[0].strip()
@@ -188,7 +182,7 @@ def holdout_figure(path):
         ax.scatter([g], [y], s=40, zorder=3, color=color if excludes else "white", edgecolor=color if not excludes else "white",
                    linewidth=1.6)
     ax.set_yticks(range(len(rows)), [r[0] for r in rows][::-1], fontsize=8, color=INK)
-    style(ax, "PolypDB Hanoi holdout (1,000 images, 256 patients): paired Δ Dice, 95% interval")
+    style(ax, "PolypDB Hanoi (1,000 images, 256 patients): paired Δ Dice, 95% interval")
     ax.grid(axis="x", color=GRID, linewidth=0.8)
     ax.grid(axis="y", visible=False)
     ax.set_xlabel("Δ Dice", color=MUTED, fontsize=8)
@@ -223,7 +217,7 @@ def new_patients_figure(path):
     axes[1].set_xlabel("Δ FPR (points); dashed line: pre-set allowed increase, upper bound ≤ +5", color=MUTED, fontsize=8)
     axes[0].set_yticks(range(len(rows)), [r[0] for r in rows][::-1], fontsize=8, color=INK)
     axes[1].set_xlim(right=max(9, axes[1].get_xlim()[1]))
-    fig.suptitle("FAR new-patient test (222 held-out patients; Dice over the 93 with polyps): paired differences, 95% interval; "
+    fig.suptitle("FAR new patients (222 held-out patients; Dice over the 93 with polyps): paired differences, 95% interval; "
                  "top two rows = pre-set criteria, open marker = interval includes 0",
                  x=0.01, ha="left", fontsize=9, color=MUTED)
     save(fig, path)

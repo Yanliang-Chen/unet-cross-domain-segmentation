@@ -79,7 +79,7 @@ def paired(rows, units):
     labels, inverse = np.unique(units, return_inverse=True) if units.size and all(units) else \
         (np.arange(len(units)), np.arange(len(units)))
     rng, table = np.random.default_rng(SEED), []
-    # phase-2 algorithms go last so the shared random stream, and the published intervals of
+    # these algorithms go last so the shared random stream, and the published intervals of
     # every earlier algorithm, stay unchanged
     for algorithm in sorted({a for a, _, _ in picks}, key=lambda a: (a in LATE, a)):
         keys = [k for k in picks if k[0] == algorithm]
