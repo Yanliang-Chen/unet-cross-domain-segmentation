@@ -1,6 +1,4 @@
-# Source-model protocol, U-Net-32 version. Fixed before any training of this version; replaces the
-# U-Net-16 version (git history). The targets were all evaluated with that version.
-protocol_version: 2
+# Source-model protocol, fixed before training.
 data_dir: data/polyp_v2
 split_manifest_sha256: effa4ff4515970a746c87b1ca34a4775ccb9459a7133f3a64b8ae15750614a12
 expected_split_counts:

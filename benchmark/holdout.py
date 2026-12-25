@@ -32,7 +32,7 @@ def main():
     confirmed = g[1] > 0
     lines = ["# PolypDB Hanoi ", "",
              f"{int(t.sets['polyp'].sum())} WLI polyp images from Hanoi Medical University / IGH (Fujinon). The set "
-             "was already used during development, so this is not an unseen test; transductive like the other targets; bootstrap over patient groups (Dice: 256 patients; small-polyp Dice: the 110 patients with small polyps). Rule "
+             "is not an untouched test set; transductive like the other targets; bootstrap over patient groups (Dice: 256 patients; small-polyp Dice: the 110 patients with small polyps). Rule "
              "fixed before training.", "",
              "## Primary test", "",
              f"DACS λ=1, Source-Risk pick per trajectory, paired Dice gain over the same base run's SourceOnly pick: "

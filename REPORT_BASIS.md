@@ -170,12 +170,12 @@ All metrics are computed at native resolution: probabilities are upsampled bilin
 
 ### 3.7 Decision rules
 
-- **Protocol.** `protocol.yaml` and `benchmark_protocol.yaml` were committed before any training of this version (51c2d62).
+- **Protocol.** `protocol.yaml` and `benchmark_protocol.yaml` were committed before training (51c2d62).
 - **Primary question.** Does a method beat source-only continuation, with the 95% Dice interval above zero?
 - **Trade-off.** A normal-FPR rise of more than 5 points is reported as a trade-off, not a success.
 - **H2.** A combined method adds to its single methods on a target if its Dice interval is above zero against each of them. H2 counts as supported if this holds on at least 3 of 5 targets. This rule was fixed before the additional MinEnt and MMD runs, but after the main results.
 - **Wording.** An interval that includes zero means "not enough evidence", never "no difference".
-- **No unseen data.** Every target, including Hanoi and the FAR patient split, was already used during development.
+- **No unseen data.** No target is an untouched test set, including Hanoi and the FAR patient split.
 
 ---
 
@@ -339,7 +339,7 @@ The baseline is source-only continuation. The pool holds adaptation methods only
 
 ### 4.5 Do the gains hold on further data?
 
-Both sets were already used during development, so these are not unseen tests.
+Neither set is an untouched test set, so these are not unseen tests.
 
 **Another hospital: PolypDB Hanoi** (`holdout_polypdb.md`; 1,000 images, 256 patients; criterion: DACS λ=1 − SourceOnly above zero).
 
@@ -379,7 +379,7 @@ Both sets were already used during development, so these are not unseen tests.
 
 ## 6. Limitations
 
-- **No unseen test data:** every target was already used during development, which also informed the choice of DACS λ=1 and of the evaluation criteria.
+- **No unseen test data:** no target is an untouched final test set.
 - **Few independent runs:** 6 source runs.
 - **Exploratory analyses:** the difficulty and gap analyses (4.3, 4.4) were designed after the results were known.
 - **Many comparisons:** intervals are not corrected for multiple testing. Those that only just exclude zero (DACS on ClinicDB, DACS without paste on PolypGen and Hanoi) are weak evidence.

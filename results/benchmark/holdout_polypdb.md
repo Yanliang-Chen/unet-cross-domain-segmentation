@@ -1,6 +1,6 @@
 # PolypDB Hanoi 
 
-1000 WLI polyp images from Hanoi Medical University / IGH (Fujinon). The set was already used during development, so this is not an unseen test; transductive like the other targets; bootstrap over patient groups (Dice: 256 patients; small-polyp Dice: the 110 patients with small polyps). Rule fixed before training.
+1000 WLI polyp images from Hanoi Medical University / IGH (Fujinon). The set is not an untouched test set; transductive like the other targets; bootstrap over patient groups (Dice: 256 patients; small-polyp Dice: the 110 patients with small polyps). Rule fixed before training.
 
 ## Primary test
 

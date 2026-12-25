@@ -24,7 +24,7 @@ MAIN_LAMS = (0.0, 0.5)       # main tables; DACS lambda 1 is reported only where
 LATE = ("continue_source", "dacs_nopaste", "dacs_noweight")
 # Groups resampled by every paired interval, per endpoint: only groups with at least one image in the
 # endpoint's image set enter its bootstrap (compare.Target.groups). Counts checked against the score
-# metadata on 2026-11-13. Levels are always plain image means.
+# metadata. Levels are always plain image means.
 GROUPS = {"clinicdb": {"dice": "20 videos", "small": "9 videos"},
           "etis": {"dice": "196 single images", "small": "100 single images"},
           "colondb": {"dice": "380 single images", "small": "97 single images"},
@@ -80,7 +80,7 @@ def paired(rows, units):
         (np.arange(len(units)), np.arange(len(units)))
     rng, table = np.random.default_rng(SEED), []
     # these algorithms go last so the shared random stream, and the published intervals of
-    # every earlier algorithm, stay unchanged
+    # the other algorithms, stay unchanged
     for algorithm in sorted({a for a, _, _ in picks}, key=lambda a: (a in LATE, a)):
         keys = [k for k in picks if k[0] == algorithm]
         runs = sorted({b for _, b, _ in keys})

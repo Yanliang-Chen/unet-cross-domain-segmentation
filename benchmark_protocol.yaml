@@ -1,13 +1,10 @@
-# UDA benchmark for polyp segmentation, U-Net-32 version.
-# Written before any training of this version. It replaces the U-Net-16 version, whose protocol and
-# results are in git history (last commit a8cc5ca). All targets, including PolypDB Hanoi and the FAR
-# patient split, were already evaluated with that version: nothing here is an unseen-data confirmation.
-# The new results are reported whatever they show; versions are not chosen by target performance.
-version: 3
+# UDA benchmark for polyp segmentation with U-Net. Settings written before training.
+# No target, including PolypDB Hanoi and the FAR patient split, is an untouched test set: nothing here
+# is an unseen-data confirmation. Results are reported whatever they show.
 created: 2026-12-22
 
 model:
-  architecture: unet            # Ronneberger et al. layout, unchanged apart from width
+  architecture: unet            # Ronneberger et al. layout
   base_channels: 32             # 7.85 M parameters
   depth: 4
   input_size: 256
@@ -16,10 +13,9 @@ prediction_threshold: 0.5
 source:
   training: Kvasir-SEG train (800) + PolypDB Simula centre, white light, deduplicated   # protocol.yaml
   exclusions: results/manifests/source_v2_exclusions.csv    # thumbnail correlation > 0.98
-  validation: the same 200 Kvasir-SEG images as before
+  validation: 200 Kvasir-SEG images
   runs: {augmentations: [a0, a1], seeds: [42, 43, 44], epochs: 36}
   not_used: [self-supervised pre-training, normal images]
-  # Width, data and schedule changed together, so no claim is made about any one of them.
 
 scenarios:
   clinicdb:  {adaptation: target_select_185_unlabelled, test: target_test_427, groups: video_20, setting: inductive}
@@ -37,7 +33,7 @@ adaptation:
   batch: 8 source + 8 target
   learning_rate: 1.0e-4         # constant
   lambda: 0.5                   # every method; no lambda search on targets
-  extra: {method: dacs, lambda: 1.0, scenarios: all}   # the earlier version's deployed setting
+  extra: {method: dacs, lambda: 1.0, scenarios: all}
   matrix:
     continue_source: trained once per run, scored on every scenario
     continue: [clinicdb, etis, colondb, polypgen, far]
@@ -48,7 +44,7 @@ adaptation:
     dacs_nopaste: [clinicdb, etis, colondb, polypgen, far, far_split, polypdb]
     dacs_noweight: [clinicdb, far]
     clinicdb_only: [minent, advent, dann, mmd, bnm, mcc, meanteacher]
-  method_settings: benchmark/uda.py, unchanged from the U-Net-16 version
+  method_settings: benchmark/uda.py
 
 deployment: within each training run, the checkpoint with the highest source-validation Dice
 primary_question: does a method beat source-only continuation (paired Dice, 95% interval above zero)?

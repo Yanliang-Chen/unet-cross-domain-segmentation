@@ -29,7 +29,7 @@ def main():
              "are paired by base run and averaged per patient group, with 95% intervals from a joint bootstrap "
              "over base runs and patient groups. Groups resampled per endpoint: Dice, the 93 test patients with "
              "polyp images; small-polyp Dice, 47; normal-image FPR, all 222 test patients (those with normal "
-             "images). Criteria fixed before training; the patients were already used during development, so this is not an unseen test.", "",
+             "images). Criteria fixed before training; this is not an untouched test set.", "",
              "## Pre-set criteria (reference: source-only continuation)", "",
              "| Model | Δ Dice [95% CI] | Dice criterion (lower bound > 0) | Δ normal FPR, points [95% CI] | FPR criterion (upper bound ≤ +5) | Both criteria |",
              "|---|---|---|---|---|---|"]

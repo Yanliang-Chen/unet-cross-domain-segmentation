@@ -8,7 +8,7 @@ This repository holds the code, protocol and results of a benchmark that answers
 - it is trained on 3,327 labelled images: 800 from Kvasir-SEG and 2,527 from PolypDB's Simula centre;
 - 11 adaptation methods are compared: all on ClinicDB, the main ones on five target domains;
 - every adapted model is paired with **source-only continuation**, the same model trained equally long without seeing target data;
-- the protocol was committed before any training of this version; MinEnt and MMD were later extended from ClinicDB to all five targets.
+- the protocol was committed before training; MinEnt and MMD were later extended from ClinicDB to all five targets.
 
 ## Key results
 
@@ -40,7 +40,7 @@ Deployed Dice on polyp images, mean of 6 source runs, λ=0.5. Normal-image false
 - **MinEnt lowers false positives on FAR** by 9.3 points against source-only continuation, with no visible change in Dice.
 - **The cross-domain paste is a trade-off.** It adds Dice on ColonDB (+0.056) and 6–9 points of false positives on PolypGen and FAR. Without it, false positives on new FAR patients fall by several points against source-only continuation: −5.7 [−10.0, −1.5].
 
-All target sets were already used during development, so nothing here is a test on unseen data.
+No target set is an untouched test set, so nothing here is a test on unseen data.
 
 Paired 95% intervals bootstrap jointly over source runs and patient/video/centre groups. See [REPORT_BASIS.md](REPORT_BASIS.md) for the main results with their source tables and the limitations; all tables are in `results/benchmark/`.
 

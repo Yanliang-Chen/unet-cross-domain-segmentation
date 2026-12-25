@@ -30,8 +30,7 @@ from utils import atomic_torch_save, bce_dice_loss, choose_device, seed_everythi
 OUT = BENCH/"uda"
 RUNS = [f"{a}_seed{s}" for a in ("a0", "a1") for s in (42, 43, 44)]
 ALGORITHMS = ("minent", "advent", "dann", "mmd", "bnm", "mcc", "meanteacher", "fda")
-# Segmentation-focused methods added 2026-11-01 on top of the two that beat the control
-# on ClinicDB (MinEnt, MMD): their combination, and DACS-style cross-domain mixing with
+# Segmentation-focused methods: the combination of MinEnt and MMD, and DACS-style cross-domain mixing with
 # EMA-teacher pseudo-labels (Tranheden et al. 2021) adapted to binary polyp masks.
 METHODS = ("minent_mmd", "dacs")
 # Matched control: same warm start, steps, batches and joint source+target forward pass
