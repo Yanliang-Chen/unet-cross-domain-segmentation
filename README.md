@@ -1,10 +1,10 @@
-# Unsupervised Domain Adaptation for Polyp Segmentation with a Fixed U-Net
+# Unsupervised Domain Adaptation for Polyp Segmentation with U-Net
 
-Can a plain U-Net trained on labelled colonoscopy images be adapted to new hospitals, devices and patients, using only their **unlabelled** images, so that it segments polyps better than if it were simply trained longer? And does adaptation raise false positives on normal images?
+Can a U-Net trained on labelled colonoscopy images be adapted to new hospitals, devices and patients, using only their **unlabelled** images, so that it segments polyps better than if it were simply trained longer? And does adaptation raise false positives on normal images?
 
 This repository holds the code, protocol and results of a benchmark that answers this:
 
-- the **U-Net is fixed** (Ronneberger et al.; base width 32, depth 4, 256×256 input, 7.85 M parameters);
+- the model is a **U-Net** (Ronneberger et al.; base width 32, depth 4, 256×256 input, 7.85 M parameters);
 - it is trained on 3,327 labelled images: 800 from Kvasir-SEG and 2,527 from PolypDB's Simula centre;
 - 11 adaptation methods are compared: all on ClinicDB, the main ones on five target domains;
 - every adapted model is paired with **source-only continuation**, the same model trained equally long without seeing target data;
@@ -52,7 +52,7 @@ Paired 95% intervals bootstrap jointly over source runs and patient/video/centre
 
 ```
 ├── train.py, select_model.py, utils.py   source U-Net training and source-validation selection
-├── models/unet.py                        the fixed U-Net
+├── models/unet.py                        the U-Net
 ├── datasets/                             dataset file helpers and readers
 ├── scripts/                              data preparation, source-run matrix, environment setup
 ├── benchmark/                            adaptation methods, scoring, validators, analysis, tables, figures

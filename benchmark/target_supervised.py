@@ -1,4 +1,4 @@
-"""Target-supervised reference: the fixed U-Net trained with labels for the adaptation images.
+"""Target-supervised reference: the U-Net trained with labels for the adaptation images.
 
 Not an adaptation method and never a candidate for deployment. Planned as a ceiling for UDA; it is not
 one, because its Dice on new videos and patients is not higher (see the report file).

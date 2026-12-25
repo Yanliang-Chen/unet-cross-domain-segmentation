@@ -1,4 +1,4 @@
-# Report basis: does unsupervised domain adaptation help a fixed U-Net segment polyps in new hospitals?
+# Report basis: does unsupervised domain adaptation help a U-Net segment polyps in new hospitals?
 
 This file collects what the written report needs: the question, the setup, the results with their source tables, the limitations and the references. Numbers are copied from the tables in `results/benchmark/`; each section names its table, which is the authority if a number here ever disagrees.
 
@@ -13,7 +13,7 @@ This file collects what the written report needs: the question, the setup, the r
 
 ## 0. Draft abstract
 
-A U-Net trained on labelled colonoscopy images loses up to 0.32 Dice on images from other hospitals and devices. We ask whether UDA, using only unlabelled target images, makes the *unchanged* U-Net segment polyps better than simply training it longer, and, where it does not, why.
+A U-Net trained on labelled colonoscopy images loses up to 0.32 Dice on images from other hospitals and devices. We ask whether UDA, using only unlabelled target images, makes the U-Net segment polyps better than simply training it longer, and, where it does not, why.
 
 We train six source models on 3,327 labelled images and adapt them to five target domains. Eleven UDA methods are compared, the main ones on all five targets. Every deployed model is picked by a rule fixed in advance and compared, paired by source run, with a source-only continuation that never sees target data.
 
@@ -35,9 +35,9 @@ Polyp segmentation models trained on one centre fail on other centres, devices a
 
 ### 1.2 Research question
 
-> Can unsupervised domain adaptation, trained only with unlabelled target images, make the original U-Net segment polyps reliably better in new domains than simply training it longer — and can the improved model be chosen without target labels?
+> Can unsupervised domain adaptation, trained only with unlabelled target images, make a U-Net segment polyps reliably better in new domains than simply training it longer — and can the improved model be chosen without target labels?
 
-The network is fixed: the U-Net of Ronneberger et al., base width 32, depth 4, 256×256 input, 7.85 M parameters. Methods may change only the training loss or the pipeline. Discriminators and EMA teachers exist during training only, so the deployed model is always the plain U-Net. Architecture comparisons are out of scope by design.
+The network is the U-Net of Ronneberger et al., base width 32, depth 4, 256×256 input, 7.85 M parameters. The adaptation methods act on the training loss or the pipeline. Discriminators and EMA teachers exist during training only and are not deployed.
 
 ### 1.3 Hypotheses and final status
 
@@ -50,7 +50,7 @@ The network is fixed: the U-Net of Ronneberger et al., base width 32, depth 4, 2
 
 ### 1.4 Contributions (suggested wording)
 
-1. **A fair comparison.** UDA methods on a fixed U-Net are measured against a target-free model trained equally long, on five targets. Most methods add nothing over that reference.
+1. **A fair comparison.** UDA methods on a U-Net are measured against a target-free model trained equally long, on five targets. Most methods add nothing over that reference.
 2. **An explanation of DACS.** Its gain comes mainly from recovering missed polyps; its cross-domain paste raises false positives on normal images.
 3. **Two kinds of failure.** For polyp segmentation, the results separate targets where no trained model gains much (PolypGen, FAR) from failed selection (ETIS). Exploratory.
 
@@ -390,14 +390,14 @@ Both sets were already used during development, so these are not unseen tests.
 - **Five methods on ClinicDB only.** MinEnt and MMD were extended to all targets after the main results were known, which departs from the protocol.
 - **False positives remain high:** 36–54% on FAR for every method except AdaBN (86%).
 - **Colonoscopy only:** domains are hospitals, devices and cohorts, not other modalities.
-- **Fixed network:** no architecture comparison by design.
+- **One architecture:** the results are for this U-Net and may not carry over to other networks.
 - **Reproducibility:** manifests, hashes, deployed-model lists and per-image results are in git. A full rerun on a new machine has not been done. `python -m benchmark.manifest verify` reproduces one paired gain (+0.019) from tracked files only.
 
 ---
 
 ## 7. Conclusion (draft)
 
-On a fixed U-Net with a well-trained source model, UDA is not a reliable improvement over simply training longer. DACS gives clear gains on ETIS and ColonDB and a small one on ClinicDB, mainly by recovering missed polyps, but no gain can be shown on PolypGen, FAR, new FAR patients or PolypDB Hanoi. Its cross-domain paste raises false positives on normal images. Where UDA falls short, the cause differs: on ETIS a good model exists but is hard to select without labels, while on PolypGen and FAR even the best adapted model adds little.
+On a U-Net with a well-trained source model, UDA is not a reliable improvement over simply training longer. DACS gives clear gains on ETIS and ColonDB and a small one on ClinicDB, mainly by recovering missed polyps, but no gain can be shown on PolypGen, FAR, new FAR patients or PolypDB Hanoi. Its cross-domain paste raises false positives on normal images. Where UDA falls short, the cause differs: on ETIS a good model exists but is hard to select without labels, while on PolypGen and FAR even the best adapted model adds little.
 
 ---
 

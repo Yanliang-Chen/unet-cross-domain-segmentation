@@ -1,4 +1,4 @@
-"""UDA candidate generators for the fixed U-Net; each adds checkpoints to a registry pool.
+"""UDA candidate generators for the U-Net; each adds checkpoints to a registry pool.
 
   python -m benchmark.uda adabn --scenario clinicdb
   python -m benchmark.uda train --algorithm minent --scenario clinicdb --lams 0.5
@@ -7,7 +7,7 @@
 Target images are the unlabelled validation images of the scenario (never masks).
 Every method warm-starts from the run's SourceOnly pick (benchmark.score.source_pick) and keeps
 the source BCE+Dice loss. Extra modules (discriminators, EMA teacher) are training-only;
-the deployed network is always the unchanged U-Net.
+only the U-Net is deployed.
 """
 import argparse
 import copy
