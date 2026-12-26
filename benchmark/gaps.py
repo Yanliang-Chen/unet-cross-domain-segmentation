@@ -19,9 +19,11 @@ from benchmark.report import POOLS as ALL_POOLS, RESULTS, SEED, base_run
 
 REFERENCES = ("source_only", "continue", "continue_source")
 ABLATIONS = ("dacs_nopaste", "dacs_noweight")
+SUPPLEMENTARY = ("advent", "dann", "bnm", "mcc", "meanteacher")    # ClinicDB only; not in any pool
 POOLS = {"UDA only": lambda a: a not in REFERENCES+ABLATIONS,
          "UDA + SourceOnly": lambda a: a not in ("continue", "continue_source", *ABLATIONS),
          "all candidates": lambda a: True}
+POOLS = {name: (lambda a, keep=keep: a not in SUPPLEMENTARY and keep(a)) for name, keep in POOLS.items()}
 
 
 def oracle(rows):
@@ -98,8 +100,8 @@ def main():
              f"source-validation Dice. 95% intervals from {DRAWS} joint bootstrap draws over source runs and groups, with the "
              "chosen checkpoints held fixed, so they do not include the optimism of the oracle.", "",
              "Pools: **UDA only** = adaptation methods including DACS λ=1; **UDA + SourceOnly** adds the SourceOnly epochs; "
-             "**all candidates** also adds the control, source-only continuation and the DACS ablations. ClinicDB has five more "
-             "adaptation methods than the other targets; the DACS ablation without confidence weight ran only on ClinicDB and FAR.", "", *one, "", *fair, "", *single, ""]
+             "**all candidates** also adds the control, source-only continuation and the DACS ablations. All pools use the six "
+             "methods run on every target, so AdvEnt, DANN, BNM, MCC and Mean Teacher are left out; the DACS ablation without confidence weight ran only on ClinicDB and FAR.", "", *one, "", *fair, "", *single, ""]
     (RESULTS/"gaps.md").write_text("\n".join(lines), encoding="utf-8")
     print("wrote", RESULTS/"gaps.md")
 

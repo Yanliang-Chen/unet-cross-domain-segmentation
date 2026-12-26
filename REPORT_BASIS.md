@@ -15,7 +15,7 @@ This file collects what the written report needs: the question, the setup, the r
 
 A U-Net trained on labelled colonoscopy images loses up to 0.32 Dice on images from other hospitals and devices. We ask whether UDA, using only unlabelled target images, makes the U-Net segment polyps better than simply training it longer, and, where it does not, why.
 
-We train six source models on 3,327 labelled images and adapt them to five target domains. Eleven UDA methods are compared, the main ones on all five targets. Every deployed model is picked by a rule fixed in advance and compared, paired by source run, with a source-only continuation that never sees target data.
+We train six source models on 3,327 labelled images and adapt them to five target domains. Six UDA methods are compared on all five targets, and five supplementary ones on ClinicDB only. Every deployed model is picked by a rule fixed in advance and compared, paired by source run, with a source-only continuation that never sees target data.
 
 - **DACS helps, but not everywhere:** +0.025 Dice on ClinicDB, +0.057 on ETIS and +0.083 on ColonDB. On PolypGen and FAR there is not enough evidence of a gain. MinEnt, MMD, MinEnt+MMD and FDA help on no target, and AdaBN's gains on two targets come with large losses on two others.
 - **The gain has a price:** the cross-domain paste in DACS adds 6–9 points of false positives on normal images of PolypGen and FAR. MinEnt shows the opposite profile: no Dice gain, but 9 points fewer false positives on FAR.
@@ -43,10 +43,10 @@ The network is the U-Net of Ronneberger et al., base width 32, depth 4, 256×256
 
 | | Hypothesis | Status | Where |
 |---|---|---|---|
-| H1 | Some adaptation method beats training longer on source data alone. | **Partly supported.** DACS does on ClinicDB, ETIS and ColonDB, not on PolypGen or FAR. MinEnt, MMD, MinEnt+MMD and FDA do on no target. | 4.1 |
+| H1 | UDA can consistently improve segmentation performance across target domains compared with equally long source-only training (wording written after the results). | **Partly supported.** DACS does on ClinicDB, ETIS and ColonDB, not on PolypGen or FAR. MinEnt, MMD, MinEnt+MMD and FDA do on no target. | 4.1 |
 | H2 | Segmentation-specific methods (MinEnt+MMD, DACS) add to the best single methods. | **Not supported.** DACS beats all three single methods on ColonDB only (1/5 targets); MinEnt+MMD beats both of its parts on none. | 4.1 |
 | H3 | Gains hold on further data without more false positives on normal images. | **Not supported.** DACS λ=1 is slightly worse on Hanoi; on new FAR patients the Dice criterion is not met, although false positives do not rise. | 4.2, 4.5 |
-| H4 (supporting) | Label-free selection: source validation is a safe rule. | **Within a run, yes** (mean regret 0.000–0.027). **Across methods, no:** it always picks an unadapted SourceOnly model and loses 0.137 on ETIS and 0.119 on ColonDB. | 4.4 |
+| H4 (supporting) | Label-free selection: source validation is a reliable rule. | **Within a run, yes** (mean regret 0.000–0.027). **Across methods, no:** it always picks an unadapted SourceOnly model and loses 0.137 on ETIS and 0.119 on ColonDB. | 4.4 |
 
 ### 1.4 Contributions (suggested wording)
 
@@ -258,7 +258,7 @@ Sources: `results/benchmark/controls.md`, `ablations.md`; figures `figures/dice_
 - **MinEnt is the only method that clearly lowers FPR:** on FAR by 9.3 points, with no visible change in Dice (−0.001 [−0.015, +0.012]). On PolypGen the interval includes zero. DACS without paste points the same way on FAR.
 - **MMD raises FPR on FAR** by about as much, without a Dice gain. MinEnt+MMD ends up in between, at no change.
 - DACS λ=1 raises FPR on PolypGen by more than 5 points without a Dice gain.
-- On FAR, the best model (MinEnt) still marks something on 36% of normal images.
+- On FAR, the method with the lowest mean FPR (MinEnt) still marks something on 36% of normal images, averaged over six runs.
 
 **Small-polyp Dice, method − source-only continuation:**
 - above zero only for DACS on ETIS (+0.034 [+0.005, +0.067]; λ=1 +0.063 [+0.022, +0.106]);
@@ -311,11 +311,11 @@ For each source run and target:
 - **Selection gap** = oracle UDA − selected UDA. Selected is the UDA checkpoint with the best source-validation Dice, across all methods.
 - **Deployment gain** = selected UDA − baseline = potential − selection gap.
 
-The baseline is source-only continuation. The pool holds adaptation methods only (31 candidates per run, 56 on ClinicDB). SourceOnly, the controls and the DACS ablations are left out, so that the oracle measures adaptation and nothing else.
+The baseline is source-only continuation. The pool holds adaptation methods only (31 candidates per run on every target, from the six main methods). The five supplementary methods, SourceOnly, the controls and the DACS ablations are left out, so that the oracle measures adaptation and nothing else.
 
 | Target | Potential [95% CI] | Selection gap | Deployment gain [95% CI] | Potential if the baseline also gets an oracle [95% CI] |
 |---|---|---:|---|---|
-| ClinicDB | **+0.030** [+0.010, +0.054] | 0.015 | +0.015 [−0.002, +0.038] | **+0.019** [+0.005, +0.035] |
+| ClinicDB | **+0.030** [+0.010, +0.054] | 0.009 | **+0.021** [+0.004, +0.044] | **+0.019** [+0.005, +0.035] |
 | ETIS | **+0.105** [+0.068, +0.146] | 0.080 | +0.025 [−0.010, +0.062] | **+0.091** [+0.059, +0.126] |
 | ColonDB | **+0.105** [+0.075, +0.133] | 0.018 | **+0.087** [+0.045, +0.124] | **+0.092** [+0.064, +0.119] |
 | PolypGen | **+0.010** [+0.001, +0.019] | 0.009 | +0.001 [−0.009, +0.009] | +0.006 [−0.002, +0.012] |
@@ -325,7 +325,7 @@ The baseline is source-only continuation. The pool holds adaptation methods only
 - **ETIS: selection matters.** A strong model exists, and Source-Risk loses about three quarters of its potential, so the deployment gain is no longer clear.
 - **More candidates can hurt.** Before MinEnt and MMD were added to the ETIS pool, the selection gap was 0.056 and the deployment gain was +0.050 and clearly above zero. The oracle did not change (always DACS), but in 3 of 6 runs Source-Risk switched from DACS to the weaker MinEnt.
 - **ColonDB: both steps work,** as long as only UDA models compete.
-- **ClinicDB:** the potential is small, and selection loses about half of it.
+- **ClinicDB:** the potential is small, and selection loses about a third of it. With the five supplementary methods among the candidates, the gap would be 0.015 and the deployment gain +0.015 [−0.002, +0.038]. The pool was limited to the six main methods after the results were known, so that all targets have the same candidates.
 - **The pool decides the answer.** Adding SourceOnly to the pool raises the selection gap from 0.080 to 0.112 on ETIS and from 0.018 to 0.064 on ColonDB, because Source-Risk then often prefers the unadapted model.
 - **Against SourceOnly,** the picture is the same except on FAR, where the potential is +0.029 [+0.012, +0.049]. Longer source training explains part of that (4.1).
 
